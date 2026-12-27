@@ -17,6 +17,12 @@ Public NotInheritable Class AppErrors
         Return FriendlyMessage
     End Function
 
+    ''' <summary>The same for a page that could not get its data.</summary>
+    Public Shared Function LoadMessageFor(ex As Exception, where As String) As String
+        Dim message = MessageFor(ex, where)
+        Return If(TypeOf ex Is BusinessException, message, "This page could not load. Try again, or ask your administrator.")
+    End Function
+
     ''' <summary>Shows the message on the window that holds this control.</summary>
     Public Shared Sub Show(anchor As Control, ex As Exception, where As String)
         Dim message = MessageFor(ex, where)

@@ -38,21 +38,23 @@ Check the server with `SELECT VERSION();`. If it is below 10.4, update XAMPP fir
 BakeshopProductionSystem/
   CLAUDE.md            Rules for Claude Code
   PLAN.md  DESIGN.md  ARCHITECTURE.md  PROMPTS.md
+  INSTALL.md  USER_GUIDE.md
   database/            01 to 04, import in order. 05 and run_tests.ps1 are for testing. SOURCES.md
+                       client_data_template.sql (instead of 03), set_password.ps1, backup.ps1, test_restore.ps1
   design/              Blueberry prototype and pictures
   src/
     BakeshopProduction.sln
     BakeshopProduction/
       App.config       Connection string
-      Theme/           Theme.vb (colours, fonts, sizes), Icons.vb, Draw.vb
-      Controls/        AppButton, AppGrid, AppPanel, AppProgressBar, StatusPill, StatusSteps, Toast, WebPageView
+      Theme/           Theme.vb (colours, fonts, sizes), Icons.vb, Draw.vb, Photos.vb
+      Controls/        Buttons, tables, panels, text and date boxes, filters, tray, steps, side menu, toast, WebPageView
       Web/             shared/theme.css, login/, dashboard/
       Images/          Product photos
       AppSession.vb    Which window is open: login or main
-      Forms/           AppForm (maximized base), LoginForm, MainForm, WebPageProblemDialog, RecordOutputDialog, CompleteDialog, CancelDialog, WriteOffDialog
-      Pages/           DashboardPage, ProductionsPage, NewProductionPage, BomPage, StockMovementsPage, StockPage
-      Services/        AuthService, DashboardService, ProductionService, BomService, StockService, AppErrors, AppLog, AppSettings, UserSettings, Display
-      Data/            Database, BusinessException, UserRepository, ProductionRepository, BomRepository, StockRepository
+      Forms/           AppForm (window without title bar), LoginForm, MainForm. AppDialog and ActionDialog are the bases of the small windows: RecordOutput, Complete, Cancel, WriteOff, About, WebPageProblem
+      Pages/           AppPage (base), DashboardPage, ProductionsPage, NewProductionPage, BomPage, StockMovementsPage, StockPage
+      Services/        AppServices (all services for the signed-in person), Auth, Dashboard, Production, Bom and StockService, AppErrors, AppLog, AppSettings, UserSettings, Display, IdleWatch
+      Data/            Database, BusinessException, one repository per subject
       Models/          Plain classes, one per view
       Gallery/         Control gallery, only in test (Debug) builds
 ```
@@ -159,7 +161,7 @@ A lot is one delivery or one bake of an item, with its own expiry date. No date 
 
 `login_attempts` gets one row for each try, through `sp_record_login`. The app login cannot write to tables directly.
 
-Rule for Phase 3: 5 failures in a row within 15 minutes lock that username until 15 minutes after the last one. A success clears it.
+The rule for the lock is in section 10.
 
 ### Sample data
 
@@ -259,11 +261,13 @@ In a page: `Await` the service, set `Working = True` on the button while waiting
 
 **Errors and log.** `AppErrors` is the only place that decides what the user reads. A `BusinessException` is shown as it is. Everything else is written to the log, and the user reads "This did not work. Nothing was changed. Try again, or ask your administrator." The log is in `%LocalAppData%\Bakeshop\Logs`, one file a day, kept for 30 days. Passwords are removed before writing.
 
+**Pages.** Every page inherits `AppPage`. `MainForm` calls `RefreshAsync` on the open page when it opens, after a change, every 30 seconds and with F5. A page only writes `LoadAsync`, and calls `TellDataChanged` after it saved something. `AppGrid.SetRows` keeps the selected row and the scroll place, and lights up what changed.
+
 ## 9. Web pages in the app
 
 One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real WebView2; the real code is `Controls/WebPageView.vb`.
 
-- `OpenAsync("login/index.html")` opens a page from the `Web` folder, under the made-up address `https://bakeshop.example`. Any other address, new window or permission is refused.
+- `OpenAsync("login/index.html")` opens a page from the `Web` folder, under the made-up address `https://bakeshop.example`. Photos come from the `Images` folder as `https://photos.bakeshop.example`. Any other address, new window or permission is refused.
 - The browser stays hidden until the page sends `ready`. Then call `Reveal`. This avoids a white flash.
 - `Send` passes a JSON message to the page. `MessageReceived` brings one back.
 - The browser keeps its own files in `%LocalAppData%\Bakeshop\WebView2`.
@@ -273,13 +277,17 @@ One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real We
 | From | Message | When |
 |---|---|---|
 | Page | `{ "type": "ready" }` | The page has loaded |
-| App | `{ "type": "init", "username": "maria", "capsLock": false }` | Answer to ready. Username empty if not remembered |
+| App | `{ "type": "init", "username": "maria", "remember": true, "locked": false, "capsLock": false }` | Answer to ready, for the login. `locked` after the idle lock |
+| App | `{ "type": "init", "name": "Maria Santos", "canEdit": true }` | Answer to ready, for the dashboard |
+| Page | `{ "type": "covered" }` | The welcome covers the window; the window buttons turn dark |
 | Page | `{ "type": "login", "username": "", "password": "", "remember": true }` | Sign in pressed |
 | App | `{ "type": "loginResult", "ok": true, "name": "Maria Santos" }` | Signed in |
 | App | `{ "type": "loginResult", "ok": false, "reason": "wrong" }` | Reasons: `wrong`, `locked` with `secondsLeft`, `error` |
 | Page | `{ "type": "loginDone" }` | The welcome animation ended; open the main window |
 | App | `{ "type": "dashboard", "data": { } }` | On open and on every refresh |
-| Page | `{ "type": "open", "page": "productions", "id": 12 }` | User clicked something |
+| Page | `{ "type": "open", "page": "production", "id": 12 }` | User clicked something. Pages: `production`, `lot`, `item`, `new` |
+| Page | `{ "type": "find" }` | Ctrl+F pressed while the page has focus |
+| App | `{ "type": "refreshFailed" }` | The numbers could not be read; the page keeps the old ones and says so |
 | Page | `{ "type": "refresh" }` | F5 pressed while the page has focus |
 
 **Rules**
@@ -297,6 +305,7 @@ One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real We
 - Five wrong tries in a row within 24 hours lock the username for 15 minutes, counted from the fifth. Tries during the lock are recorded, but do not make it longer. A correct sign-in starts the count again. Unknown usernames lock too, so nobody can find out which ones exist.
 - The time of the lock comes from the database clock.
 - "Remember my username" saves only the username, in `%LocalAppData%\Bakeshop\settings.json`.
+- After 15 minutes without mouse or keyboard the app goes back to the login (`LockAfterMinutes` in `App.config`). The same person comes back to the same page; another person starts at the dashboard.
 - The app signs in to MySQL as `bakeshop_app`. That login can read and call procedures. It cannot change a table directly.
 - Never join user input into SQL text. Always use parameters.
 - Do not commit real passwords. Keep `App.config` with real values out of Git.
@@ -327,13 +336,13 @@ Server=127.0.0.1;Port=3306;Database=bakeshop_db;User ID=bakeshop_app;Password=ch
 
 If sign-in fails with `127.0.0.1`, use `Server=localhost`, because the login is created for `localhost`.
 
+**Users and passwords:** `database/set_password.ps1` adds a user or changes a password. It asks for the password on screen and saves only the BCrypt hash.
+
 **Reset to fresh sample data (test computers only, deletes everything):** `DROP DATABASE bakeshop_db;` then import `01` to `03`.
 
-**Back up:** `--routines` is needed, or the stored procedures are left out.
+**Back up:** `database/backup.ps1` writes one file with the tables, stored procedures and triggers, checks that it is complete, and keeps 30 days. `-InstallDaily` runs it every day. `database/test_restore.ps1` proves a file: it loads it into `bakeshop_restore_test`, compares every table, and removes that database. See `INSTALL.md`.
 
-```text
-C:\xampp\mysql\bin\mysqldump.exe -u root --routines --triggers bakeshop_db > backup.sql
-```
+**The shop's own data:** a filled-in copy of `database/client_data_template.sql` takes the place of `03_seed.sql`. Opening stock goes in through `sp_receive_stock`. It stops with a message if a code or unit is wrong.
 
 **More than one computer:** keep MySQL on one computer, open port 3306 to the shop network only, and create `bakeshop_app` for that network's addresses with a strong password.
 

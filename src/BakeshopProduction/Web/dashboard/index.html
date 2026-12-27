@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://photos.bakeshop.example; form-action 'none'; base-uri 'none'">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body data-state="loading">
+
+  <main>
+    <section class="hero">
+      <div class="hello">
+        <h1 id="greeting"></h1>
+        <p><span id="date"></span><span id="stale" role="status"></span></p>
+      </div>
+      <button type="button" class="new" id="new" hidden><span class="icon">&#xE710;</span>New production</button>
+      <div class="pattern" id="pattern" aria-hidden="true">
+        <div class="tile"><i class="leaf accent"></i></div>
+        <div class="tile on-soft"><i class="slice crust"></i></div>
+        <div class="tile"><i class="arcs accent"></i></div>
+        <div class="tile on-accent"><i class="bun crust-light"></i></div>
+        <div class="tile"><i class="seeds mark"></i></div>
+      </div>
+    </section>
+
+    <section class="card figures" aria-label="Figures">
+      <div class="figure"><strong id="planned"></strong><div>Planned<span id="plannedNote"></span></div></div>
+      <div class="figure"><strong id="inProgress"></strong><div>In progress<span id="inProgressNote"></span></div></div>
+      <div class="figure"><strong id="good"></strong><div>Good today<span>pieces</span></div></div>
+      <div class="figure"><strong id="rejected"></strong><div>Rejected today<span id="rejectedNote"></span></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Today's bakes</h2>
+      <div class="bakes scroll" id="bakes"></div>
+      <div class="empty" id="noBakes" hidden>
+        <div class="oven" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div><strong id="noBakesTitle"></strong><p id="noBakesText"></p></div>
+      </div>
+      <div class="next" id="nextRow" hidden><strong>Next</strong><div id="next"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Materials to watch</h2>
+      <div class="list scroll" id="materials"></div>
+      <p class="none" id="noMaterials" hidden>Nothing to watch. All materials are fine.</p>
+    </section>
+
+    <section class="card">
+      <h2>Good pieces, last 7 days <span id="total"></span></h2>
+      <div class="chart" id="chart"></div>
+      <p class="none" id="noChart" hidden>No pieces were counted in the last 7 days.</p>
+    </section>
+
+    <section class="card">
+      <h2>Latest activity</h2>
+      <div class="list scroll" id="activity"></div>
+      <p class="none" id="noActivity" hidden>What people do will show here.</p>
+    </section>
+  </main>
+
+  <section class="failed">
+    <strong>The dashboard could not load</strong>
+    <p>Try again, or ask your administrator.</p>
+    <button type="button" id="retry">Try again</button>
+  </section>
+
+  <div class="tip" id="tip" aria-hidden="true"></div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

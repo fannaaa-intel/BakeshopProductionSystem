@@ -1,0 +1,180 @@
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+body { overflow: auto; background: var(--back); color: var(--text); font: var(--size-body)/1.4 var(--font); user-select: none; cursor: default; scrollbar-width: thin; }
+
+h1, h2, p { margin: 0; }
+button { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+strong { font-weight: 600; }
+.icon { font-family: "Segoe MDL2 Assets"; font-weight: 400; }
+
+main {
+  display: grid;
+  gap: 16px;
+  grid-template: 88px 76px minmax(236px, 1fr) minmax(216px, 1fr) / minmax(0, 1fr) 340px;
+  min-height: 100%;
+  height: 100%;
+  padding: 20px 24px;
+}
+.card { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 20px; border-radius: 8px; background: var(--surface); }
+h2 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
+
+/* The scroll bar takes no room, and shows only while the mouse is over the list */
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; margin-right: -14px; padding-right: 14px; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.scroll:hover, .scroll:focus-within { scrollbar-color: var(--line) transparent; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ---------- Greeting ---------- */
+
+.hero { grid-column: 1 / 3; display: flex; align-items: center; overflow: hidden; border-radius: 8px; background: var(--side); color: var(--side-on-text); }
+.hello { flex: 1; min-width: 0; padding: 0 24px; }
+.hello h1 { overflow: hidden; font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; text-overflow: ellipsis; }
+.hello p { color: var(--side-text); }
+#stale { margin-left: 12px; color: var(--crust-light); }
+.new { display: flex; align-items: center; gap: 8px; height: 36px; margin-right: 24px; padding: 0 16px; border-radius: var(--radius); background: var(--surface); color: var(--accent-text); font-weight: 600; white-space: nowrap; }
+.new:hover { background: var(--selected); }
+.new:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+.new .icon { font-size: 14px; }
+
+.pattern { display: grid; grid-template-columns: repeat(5, 88px); }
+.tile { height: 88px; overflow: hidden; }
+.on-soft { background: var(--side-on); }
+.on-accent { background: var(--accent); }
+.tile i { display: block; width: 100%; height: 100%; background: var(--ink); transform: rotate(var(--turn, 0deg)); transition: transform .7s cubic-bezier(.5, 0, .15, 1) var(--wait, 0ms); }
+.mark { --ink: var(--mark); }
+.accent { --ink: var(--accent); }
+.crust { --ink: var(--crust); }
+.crust-light { --ink: var(--crust-light); }
+.leaf { border-radius: 100% 0; }
+.slice { border-radius: 50% 50% 0 0; scale: .72; }
+.bun { position: relative; border-radius: 50%; scale: .72; }
+.bun::after { content: ""; position: absolute; inset: 22% 47%; border-radius: 9px; background: var(--side); }
+.tile .seeds { background: radial-gradient(circle, var(--ink) 21%, transparent 22.5%) 0 0 / 33.34% 33.34%; }
+.tile .arcs { background: radial-gradient(circle at 50% 100%, var(--ink) 0 17%, transparent 17.5% 33%, var(--ink) 33.5% 50%, transparent 50.5% 66%, var(--ink) 66.5% 83%, transparent 83.5%); }
+
+/* ---------- Four figures ---------- */
+
+.figures { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 8px; }
+.figure { position: relative; display: flex; align-items: center; gap: 14px; margin: 6px 0; padding: 0 16px; border-radius: 6px; }
+.figure > strong { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.figure > div { line-height: 1.3; }
+.figure span { display: block; color: var(--muted); font-size: var(--size-small); }
+
+/* ---------- Something changed: it lights up for 2 seconds ---------- */
+
+.changed::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--mark); opacity: 0; pointer-events: none; animation: glow 2s ease-out; }
+@keyframes glow { 0% { opacity: .5; } 40% { opacity: .35; } 100% { opacity: 0; } }
+
+/* ---------- Today's bakes: each one is a tray that fills up ---------- */
+
+.bakes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px 16px; align-content: start; }
+.bake { position: relative; display: grid; grid-template: "photo name name pill" auto "tray tray tray tray" auto "count count note note" auto / 36px auto 1fr auto; container-type: inline-size; max-width: 640px; column-gap: 10px; align-items: center; min-width: 0; padding: 12px 14px; border-radius: 8px; background: var(--back); }
+.bake:hover { background: var(--head); }
+.photo { grid-area: photo; position: relative; display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: 6px; background: var(--selected); color: var(--accent-text); font-size: 16px; font-weight: 600; }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.name { grid-area: name; min-width: 0; line-height: 1.3; }
+.name strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.name span { color: var(--muted); font-size: 12px; }
+.pill { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--planned-back); color: var(--planned-text); }
+.bake .pill { grid-area: pill; justify-self: end; }
+.pill.IN_PROGRESS { background: var(--in-progress-back); color: var(--in-progress-text); }
+.pill.READY, .pill.COMPLETED { background: var(--completed-back); color: var(--completed-text); }
+.pill.EXPIRED, .pill.LATE { background: var(--cancelled-back); color: var(--cancelled-text); }
+.pill.LOW { background: var(--bad-back); color: var(--bad-text); }
+.pill.EXPIRING_SOON { background: var(--expiring-back); color: var(--expiring-text); }
+
+.tray { grid-area: tray; display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px 6px; margin: 10px 0 8px; }
+.tray i { position: relative; height: clamp(16px, 4.6cqw, 28px); border-radius: 42% 42% 20% 20% / 56% 56% 25% 25%; background: var(--line); }
+.tray i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--crust); transform: scale(0); opacity: 0; }
+.tray i.full::after { transform: none; opacity: 1; transition: transform .45s cubic-bezier(.3, 1.7, .5, 1) var(--wait, 0ms), opacity .15s ease var(--wait, 0ms); }
+.count { grid-area: count; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.count strong { color: var(--text); font-size: 14px; }
+.note { grid-area: note; color: var(--muted); font-size: 12px; text-align: right; }
+
+/* Three bakes or more: one row of buns, so four fit without scrolling */
+.many .bake { grid-template: "photo name pill" auto "tray tray count" auto / 36px 1fr auto; padding: 8px 12px; }
+.many .bakes, .many.bakes { gap: 8px 16px; }
+.many .tray { grid-template-columns: repeat(24, 1fr); gap: 2px; margin: 6px 0 2px; }
+.many .tray i { height: 9px; border-radius: 5px 5px 2px 2px; }
+.many .note { display: none; }
+.many .count { margin: 4px 0 0 4px; }
+
+.next { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
+.next > div { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.chip { position: relative; padding: 4px 12px; border-radius: 14px; background: var(--back); font-size: var(--size-small); white-space: nowrap; }
+.chip:hover { background: var(--head); }
+.chip span { margin-left: 8px; color: var(--muted); }
+
+.empty { flex: 1; display: flex; align-items: center; justify-content: center; gap: 24px; min-height: 0; }
+.empty strong { font-size: 17px; }
+.empty p { max-width: 380px; margin-top: 2px; color: var(--muted); }
+/* An empty baking tray */
+.oven { display: grid; grid-template-columns: repeat(5, 18px); gap: 7px; padding: 24px 16px 12px; border-radius: 8px; background: var(--back); }
+.oven i { height: 13px; border-radius: 9px 9px 4px 4px; background: var(--line); }
+
+/* ---------- Lists ---------- */
+
+.list { display: flex; flex-direction: column; gap: 1px; }
+.row { position: relative; flex: none; display: flex; align-items: center; gap: 10px; margin: 0 -8px; padding: 4px 8px; border-radius: 6px; line-height: 1.3; }
+.row:hover { background: var(--back); }
+.row > div { flex: 1; min-width: 0; }
+.row div span { display: block; overflow: hidden; color: var(--muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.row > .icon { align-self: start; padding-top: 2px; color: var(--accent); font-size: 14px; }
+.row time { align-self: start; padding-top: 1px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.activity { font-size: var(--size-small); }
+.none { flex: 1; display: grid; place-items: center; color: var(--muted); text-align: center; }
+
+/* ---------- The last 7 days ---------- */
+
+.chart { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); min-height: 0; }
+.day { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; border-radius: 6px; }
+.track { position: relative; width: 24px; height: 100%; border-radius: 6px; background: var(--back); }
+.day:hover .track { background: var(--head); }
+.bar { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+/* Slides up inside its column, so the round corners keep their shape */
+.bar::after { content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--mark); transform: translateY(calc(100% - var(--share, 0) * 100%)); transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.day:hover .bar::after { background: var(--accent-hover); }
+.today .bar::after { background: var(--accent); }
+.value { position: absolute; left: 50%; bottom: calc(var(--share, 0) * 100% + 2px); transform: translateX(-50%); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.day label { padding-top: 6px; color: var(--muted); font-size: 12px; }
+.today label { color: var(--text); font-weight: 600; }
+
+.tip { position: fixed; top: 0; left: 0; z-index: 2; padding: 8px 12px; border-radius: 6px; background: var(--side); color: var(--side-on-text); font-size: 12px; line-height: 1.5; white-space: pre; pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+.tip.show { opacity: 1; }
+
+/* ---------- Waiting and failed ---------- */
+
+[data-state="loading"] .card > * { visibility: hidden; }
+[data-state="loading"] .card { animation: wait .3s ease .3s both; }
+@keyframes wait { from { background: var(--back); } to { background: var(--head); } }
+.failed { display: none; }
+[data-state="failed"] main { display: none; }
+[data-state="failed"] .failed { display: grid; place-content: center; justify-items: center; gap: 6px; height: 100%; }
+.failed strong { font-size: 20px; }
+.failed p { color: var(--muted); }
+#retry { height: 36px; margin-top: 10px; padding: 0 20px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#retry:hover { background: var(--accent-hover); }
+
+/* A low screen, for example 1366 x 768 at 125%: the same parts, closer together */
+@media (max-height: 640px) {
+  main { gap: 10px; grid-template-rows: 60px 56px minmax(202px, 1.2fr) minmax(150px, 1fr); padding: 10px 24px; }
+  .card { padding: 10px 20px; }
+  h2 { margin-bottom: 6px; }
+  .hello h1 { font-size: 20px; }
+  .hello p { font-size: var(--size-small); }
+  .pattern { grid-template-columns: repeat(5, 60px); }
+  .tile { height: 60px; }
+  .figure { margin: 4px 0; }
+  .figure > strong { font-size: 28px; }
+  .bake { padding: 8px 14px; }
+  .tray { margin: 6px 0 5px; }
+}
+@media (max-width: 960px) { .pattern { display: none; } main { grid-template-columns: minmax(0, 1fr) 300px; } }
+
+/* ---------- Windows is set to show no animations ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

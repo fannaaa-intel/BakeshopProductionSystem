@@ -11,9 +11,13 @@ Public Class LoginForm
 
     ' The same columns as in login.css, painted until the page is ready
     Private Const PanelShare As Single = 0.55F
+    Private Const HeaderHeight As Integer = 48
 
     Private ReadOnly _auth As AuthService
     Private ReadOnly _settings As UserSettings
+    Private ReadOnly _startName As String
+    Private ReadOnly _isLocked As Boolean
+    Private ReadOnly _windowButtons As New WindowButtons With {.Anchor = AnchorStyles.Top Or AnchorStyles.Right, .Height = HeaderHeight}
     Private ReadOnly _view As New WebPageView With {.Dock = DockStyle.Fill, .BackColor = Theme.Surface}
     Private _busy As Boolean
     Private _user As UserAccount
@@ -21,11 +25,17 @@ Public Class LoginForm
     ''' <summary>The welcome is over: open the main window.</summary>
     Public Event SignedIn(user As UserAccount)
 
-    Public Sub New(auth As AuthService, settings As UserSettings)
+    ''' <summary>startName fills in the username. isLocked: the main window is waiting behind the login.</summary>
+    Public Sub New(auth As AuthService, settings As UserSettings, startName As String, isLocked As Boolean)
         _auth = auth
         _settings = settings
+        _startName = startName
+        _isLocked = isLocked
         Text = "Sign in - Bakeshop"
+        _windowButtons.Left = ClientSize.Width - _windowButtons.Width
         Controls.Add(_view)
+        Controls.Add(_windowButtons)
+        _windowButtons.BringToFront()
         AddHandler _view.Paint, AddressOf PaintPanel
         AddHandler _view.MessageReceived, AddressOf OnPageMessage
     End Sub
@@ -69,12 +79,16 @@ Public Class LoginForm
                         _view.Reveal()
                         SendToPage(New Dictionary(Of String, Object) From {
                             {"type", "init"},
-                            {"username", _settings.RememberedUsername},
+                            {"username", _startName},
+                            {"remember", _settings.RememberedUsername <> ""},
+                            {"locked", _isLocked},
                             {"capsLock", IsKeyLocked(Keys.CapsLock)}})
                     Case "login"
                         Dim remember As JsonElement = Nothing
                         Dim keepName = root.TryGetProperty("remember", remember) AndAlso remember.ValueKind = JsonValueKind.True
                         Await SignInAsync(ReadText(root, "username"), ReadText(root, "password"), keepName)
+                    Case "covered"
+                        _windowButtons.OnDark = True
                     Case "loginDone"
                         If _user IsNot Nothing Then RaiseEvent SignedIn(_user)
                 End Select

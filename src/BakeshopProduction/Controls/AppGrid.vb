@@ -1,5 +1,7 @@
+Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Drawing.Drawing2D
+Imports System.Linq
 Imports System.Windows.Forms
 
 ''' <summary>How much of a total is done, for a progress column.</summary>
@@ -29,6 +31,36 @@ Public Structure ProgressValue
     End Function
 End Structure
 
+''' <summary>A product for a photo column.</summary>
+Public Structure ProductValue
+    Public ReadOnly Property Name As String
+    Public ReadOnly Property ImageFile As String
+
+    Public Sub New(name As String, imageFile As String)
+        Me.Name = name
+        Me.ImageFile = imageFile
+    End Sub
+
+    Public Overrides Function ToString() As String
+        Return Name
+    End Function
+End Structure
+
+''' <summary>A quantity with its sign and unit: green for more, red for less.</summary>
+Public Structure SignedValue
+    Public ReadOnly Property Value As Decimal
+    Public ReadOnly Property Text As String
+
+    Public Sub New(value As Decimal, decimals As Integer, unit As String)
+        Me.Value = value
+        Text = (If(value > 0, "+", "") & Display.Quantity(value, decimals) & " " & unit).TrimEnd()
+    End Sub
+
+    Public Overrides Function ToString() As String
+        Return Text
+    End Function
+End Structure
+
 ''' <summary>A status for a pill column: the code gives the colour, the name is shown.</summary>
 Public Structure StatusValue
     Public ReadOnly Property Code As String
@@ -44,7 +76,7 @@ Public Structure StatusValue
     End Function
 End Structure
 
-''' <summary>The one table of the app: horizontal lines only, whole row selected, read-only.
+''' <summary>The one table of the app: no lines, whole row selected, read-only.
 ''' Draws status pills and progress bars, and has empty, loading and "just changed" states.</summary>
 Public Class AppGrid
     Inherits DataGridView
@@ -57,8 +89,15 @@ Public Class AppGrid
     Private _emptyText As String = ""
     Private _loading As Boolean
     Private _showPlaceholders As Boolean
-    Private _highlighted As DataGridViewRow
+    Private _highlighted As New List(Of DataGridViewRow)
     Private _highlightStart As Date
+    Private _hoverRow As Integer = -1
+    ' Where the mouse holds the scroll thumb, or -1
+    Private _thumbGrip As Integer = -1
+    Private ReadOnly _onlyWhenWide As New Dictionary(Of DataGridViewColumn, Integer)
+    Private _known As Dictionary(Of Integer, String)
+    Private _window As Form
+    Private ReadOnly _hint As New ToolTip()
 
     ''' <summary>The button under the empty message was clicked.</summary>
     Public Event EmptyActionClick As EventHandler
@@ -73,24 +112,25 @@ Public Class AppGrid
         AllowUserToResizeColumns = False
         AllowUserToOrderColumns = False
         MultiSelect = False
+        ShowCellToolTips = False
         SelectionMode = DataGridViewSelectionMode.FullRowSelect
         RowHeadersVisible = False
         BorderStyle = BorderStyle.None
-        CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal
+        CellBorderStyle = DataGridViewCellBorderStyle.None
         ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None
         EnableHeadersVisualStyles = False
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
         StandardTab = True
+        ScrollBars = ScrollBars.None
         BackgroundColor = Theme.Surface
-        GridColor = Theme.Line
 
         Dim sidePadding = Theme.Px(12)
         ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
         ColumnHeadersHeight = Theme.Px(Theme.HeaderHeight)
         RowTemplate.Height = Theme.Px(Theme.RowHeight)
         ColumnHeadersDefaultCellStyle = New DataGridViewCellStyle With {
-            .BackColor = Theme.Head, .ForeColor = Theme.Text, .Font = Theme.SmallStrongFont,
-            .SelectionBackColor = Theme.Head, .SelectionForeColor = Theme.Text,
+            .BackColor = Theme.Surface, .ForeColor = Theme.Muted, .Font = Theme.SmallStrongFont,
+            .SelectionBackColor = Theme.Surface, .SelectionForeColor = Theme.Muted,
             .Alignment = DataGridViewContentAlignment.MiddleLeft, .Padding = New Padding(sidePadding, 0, sidePadding, 0),
             .WrapMode = DataGridViewTriState.False}
         DefaultCellStyle = New DataGridViewCellStyle With {
@@ -105,6 +145,12 @@ Public Class AppGrid
         AddHandler _highlightTimer.Tick, AddressOf FadeHighlight
     End Sub
 
+    ''' <summary>For a table that is only read: no row looks chosen.</summary>
+    Public Sub HideSelection()
+        DefaultCellStyle.SelectionBackColor = Theme.Surface
+        TabStop = False
+    End Sub
+
     ' ---------- Columns ----------
 
     ''' <summary>Adds a text column. The weight shares the width with the other columns.</summary>
@@ -117,10 +163,28 @@ Public Class AppGrid
         Return AddColumn(propertyName, header, weight, format, True)
     End Function
 
-    ''' <summary>Adds a column for a StatusValue (pill) or a ProgressValue (bar and number).</summary>
-    Public Function AddDrawnColumn(propertyName As String, header As String, weight As Single) As DataGridViewColumn
-        Return AddColumn(propertyName, header, weight, "", False)
+    ''' <summary>Adds a column of numbers that are already written out with their unit's decimals, aligned right.</summary>
+    Public Function AddTextNumberColumn(propertyName As String, header As String, weight As Single) As DataGridViewColumn
+        Return AddColumn(propertyName, header, weight, "", True)
     End Function
+
+    ''' <summary>Adds a column for a StatusValue (pill), a ProgressValue (bar and number), a ProductValue (photo and name) or a SignedValue.</summary>
+    Public Function AddDrawnColumn(propertyName As String, header As String, weight As Single, Optional alignRight As Boolean = False) As DataGridViewColumn
+        Return AddColumn(propertyName, header, weight, "", alignRight)
+    End Function
+
+    ''' <summary>Leaves a column out when the table is narrower than this, so the others stay readable.</summary>
+    Public Sub HideWhenNarrow(propertyName As String, widthNeeded As Integer)
+        _onlyWhenWide.Add(Columns(propertyName), widthNeeded)
+    End Sub
+
+    Private Sub ShowColumnsThatFit()
+        If _onlyWhenWide Is Nothing Then Return
+        For Each pair In _onlyWhenWide
+            Dim fits = Width >= Theme.Px(pair.Value)
+            If pair.Key.Visible <> fits Then pair.Key.Visible = fits
+        Next
+    End Sub
 
     Private Function AddColumn(propertyName As String, header As String, weight As Single, format As String, alignRight As Boolean) As DataGridViewColumn
         Dim column As New DataGridViewTextBoxColumn With {
@@ -160,11 +224,63 @@ Public Class AppGrid
         End Set
     End Property
 
+    ''' <summary>True while SetRows works: the selection events in between mean nothing.</summary>
+    Public ReadOnly Property IsFilling As Boolean
+
+    ''' <summary>Shows new rows and keeps the selected row and the scroll place. Rows that are new or look different light up.
+    ''' look gives everything that matters in one text. Nothing happens if all rows are the same.</summary>
+    Public Sub SetRows(Of T)(items As List(Of T), keyOf As Func(Of T, Integer), look As Func(Of T, String), Optional selectKey As Integer = 0)
+        Dim looks = items.ToDictionary(keyOf, look)
+        Dim isSame = _known IsNot Nothing AndAlso DataSource IsNot Nothing AndAlso _known.Count = looks.Count AndAlso
+            DirectCast(DataSource, IEnumerable(Of T)).Select(keyOf).SequenceEqual(looks.Keys) AndAlso
+            looks.All(Function(pair) _known(pair.Key) = pair.Value)
+        Dim isWanted = selectKey <> 0
+        If Not isWanted AndAlso CurrentRow IsNot Nothing Then selectKey = keyOf(DirectCast(CurrentRow.DataBoundItem, T))
+        ' The first row in view stays the first one, also if new rows come in above it. At the very top, new rows are seen at once.
+        Dim top = FirstDisplayedScrollingRowIndex
+        Dim topKey = If(top > 0 AndAlso top < Rows.Count, keyOf(DirectCast(Rows(top).DataBoundItem, T)), 0)
+
+        _IsFilling = True
+        Try
+            If Not isSame Then
+                ClearHighlight()
+                DataSource = items
+            End If
+            Dim index = items.FindIndex(Function(item) keyOf(item) = selectKey)
+            If index >= 0 AndAlso ColumnCount > 0 AndAlso (CurrentRow Is Nothing OrElse CurrentRow.Index <> index) Then CurrentCell = Rows(index).Cells(0)
+            If Not isSame AndAlso Not isWanted AndAlso topKey <> 0 Then
+                Dim place = items.FindIndex(Function(item) keyOf(item) = topKey)
+                ScrollToRow(If(place >= 0, place, top))
+            End If
+            If Not isSame AndAlso _known IsNot Nothing Then
+                Dim before = _known
+                HighlightRows(Enumerable.Range(0, items.Count).Where(
+                    Function(i)
+                        Dim old As String = Nothing
+                        Dim key = keyOf(items(i))
+                        Return Not before.TryGetValue(key, old) OrElse old <> looks(key)
+                    End Function))
+            End If
+        Finally
+            _IsFilling = False
+        End Try
+        _known = looks
+    End Sub
+
+    ''' <summary>The next rows are another list, for example after a new filter: nothing lights up.</summary>
+    Public Sub ForgetRows()
+        _known = Nothing
+    End Sub
+
     ''' <summary>Lights up one row for 2 seconds after a change.</summary>
     Public Sub HighlightRow(rowIndex As Integer)
-        If rowIndex < 0 OrElse rowIndex >= Rows.Count Then Return
+        If rowIndex >= 0 AndAlso rowIndex < Rows.Count Then HighlightRows({rowIndex})
+    End Sub
+
+    Private Sub HighlightRows(indexes As IEnumerable(Of Integer))
         ClearHighlight()
-        _highlighted = Rows(rowIndex)
+        _highlighted = indexes.Select(Function(i) Rows(i)).ToList()
+        If _highlighted.Count = 0 Then Return
         _highlightStart = Date.UtcNow
         FadeHighlight(Me, EventArgs.Empty)
         _highlightTimer.Start()
@@ -172,23 +288,51 @@ Public Class AppGrid
 
     Private Sub FadeHighlight(sender As Object, e As EventArgs)
         Dim passed = (Date.UtcNow - _highlightStart).TotalMilliseconds / HighlightMs
-        If _highlighted Is Nothing OrElse _highlighted.DataGridView IsNot Me OrElse passed >= 1 Then
+        If passed >= 1 Then
             ClearHighlight()
             Return
         End If
         ' Stays bright for the first half, then fades
         Dim strength = 0.6 * Math.Min(1.0, (1 - passed) * 2)
-        _highlighted.DefaultCellStyle.BackColor = Theme.Blend(Theme.Surface, Theme.Mark, strength)
-        _highlighted.DefaultCellStyle.SelectionBackColor = Theme.Blend(Theme.Selected, Theme.Mark, strength)
+        For Each row In _highlighted.Where(Function(r) r.DataGridView Is Me)
+            row.DefaultCellStyle.BackColor = Theme.Blend(Theme.Surface, Theme.Mark, strength)
+            row.DefaultCellStyle.SelectionBackColor = Theme.Blend(Theme.Selected, Theme.Mark, strength)
+        Next
     End Sub
 
     Private Sub ClearHighlight()
         _highlightTimer.Stop()
-        If _highlighted IsNot Nothing AndAlso _highlighted.DataGridView Is Me Then
-            _highlighted.DefaultCellStyle.BackColor = Color.Empty
-            _highlighted.DefaultCellStyle.SelectionBackColor = Color.Empty
-        End If
-        _highlighted = Nothing
+        For Each row In _highlighted.Where(Function(r) r.DataGridView Is Me)
+            row.DefaultCellStyle.BackColor = Color.Empty
+            row.DefaultCellStyle.SelectionBackColor = Color.Empty
+        Next
+        _highlighted.Clear()
+    End Sub
+
+    ' The row under the mouse gets a soft tint
+    Protected Overrides Sub OnCellMouseEnter(e As DataGridViewCellEventArgs)
+        MyBase.OnCellMouseEnter(e)
+        SetHover(e.RowIndex)
+        ShowHint(e)
+    End Sub
+
+    Protected Overrides Sub OnMouseLeave(e As EventArgs)
+        MyBase.OnMouseLeave(e)
+        SetHover(-1)
+        _hint.Hide(Me)
+    End Sub
+
+    Private Sub SetHover(row As Integer)
+        If row = _hoverRow Then Return
+        Dim old = _hoverRow
+        _hoverRow = row
+        If old >= 0 AndAlso old < Rows.Count Then InvalidateRow(old)
+        If row >= 0 AndAlso row < Rows.Count Then InvalidateRow(row)
+    End Sub
+
+    Protected Overrides Sub OnCellFormatting(e As DataGridViewCellFormattingEventArgs)
+        MyBase.OnCellFormatting(e)
+        If e.RowIndex = _hoverRow AndAlso e.RowIndex >= 0 AndAlso Rows(e.RowIndex).DefaultCellStyle.BackColor.IsEmpty Then e.CellStyle.BackColor = Theme.Back
     End Sub
 
     Private Sub ShowPlaceholders(sender As Object, e As EventArgs)
@@ -218,10 +362,129 @@ Public Class AppGrid
         UpdateEmptyButton()
     End Sub
 
+    ' ---------- The whole text while the mouse is on a cell that cuts it off ----------
+
+    ' Own hint, because the built-in one stays above the sign-in page when the app locks
+    Private Sub ShowHint(e As DataGridViewCellEventArgs)
+        _hint.Hide(Me)
+        If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
+        Dim value = Me(e.ColumnIndex, e.RowIndex).Value
+        Dim hasPhoto = TypeOf value Is ProductValue
+        Dim words = If(hasPhoto, value.ToString(), TryCast(value, String))
+        If String.IsNullOrEmpty(words) Then Return
+        Dim place = GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, False)
+        If Draw.Measure(words, Theme.BodyFont).Width <= place.Width - Theme.Px(If(hasPhoto, 58, 22)) Then Return
+        _hint.Show(words, Me, place.Left + Theme.Px(8), place.Bottom, 5000)
+    End Sub
+
+    ' A window does not tell its controls that it was hidden, so the table listens to the window.
+    Protected Overrides Sub OnHandleCreated(e As EventArgs)
+        MyBase.OnHandleCreated(e)
+        Dim window = FindForm()
+        If window Is _window Then Return
+        StopListening()
+        _window = window
+        If _window IsNot Nothing Then AddHandler _window.VisibleChanged, AddressOf OnWindowVisible
+    End Sub
+
+    Private Sub OnWindowVisible(sender As Object, e As EventArgs)
+        If Not _window.Visible Then _hint.Hide(Me)
+    End Sub
+
+    Private Sub StopListening()
+        If _window IsNot Nothing Then RemoveHandler _window.VisibleChanged, AddressOf OnWindowVisible
+        _window = Nothing
+    End Sub
+
     Protected Overrides Sub OnSizeChanged(e As EventArgs)
         MyBase.OnSizeChanged(e)
+        ShowColumnsThatFit()
         If _emptyButton IsNot Nothing Then UpdateEmptyButton()
         Invalidate()
+    End Sub
+
+    ' An empty table would draw a dotted line around itself
+    Protected Overrides ReadOnly Property ShowFocusCues As Boolean
+        Get
+            Return Rows.Count > 0 AndAlso MyBase.ShowFocusCues
+        End Get
+    End Property
+
+    ' ---------- Slim scroll thumb instead of the Windows scroll bar ----------
+
+    Private ReadOnly Property LastFirstRow As Integer
+        Get
+            Return Math.Max(0, Rows.Count - Math.Max(1, DisplayedRowCount(False)))
+        End Get
+    End Property
+
+    ' Empty if everything fits
+    Private Function ThumbBounds() As Rectangle
+        If Rows.Count = 0 OrElse LastFirstRow = 0 OrElse FirstDisplayedScrollingRowIndex < 0 Then Return Rectangle.Empty
+        Dim top = ColumnHeadersHeight + Theme.Px(4)
+        Dim track = Height - top - Theme.Px(8)
+        Dim size = Math.Max(Theme.Px(36), CInt(track * CDbl(DisplayedRowCount(False)) / Rows.Count))
+        If track <= size Then Return Rectangle.Empty
+        Dim y = top + CInt((track - size) * Math.Min(1.0, FirstDisplayedScrollingRowIndex / LastFirstRow))
+        Return New Rectangle(Width - Theme.Px(10), y, Theme.Px(6), size)
+    End Function
+
+    Private Sub ScrollToRow(row As Integer)
+        If Rows.Count = 0 OrElse Height <= ColumnHeadersHeight Then Return
+        Dim wanted = Math.Max(0, Math.Min(LastFirstRow, row))
+        If wanted <> FirstDisplayedScrollingRowIndex Then FirstDisplayedScrollingRowIndex = wanted
+    End Sub
+
+    Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
+        ScrollToRow(FirstDisplayedScrollingRowIndex - CInt(e.Delta / 120.0 * 3))
+        DirectCast(e, HandledMouseEventArgs).Handled = True
+    End Sub
+
+    Protected Overrides Sub OnScroll(e As ScrollEventArgs)
+        MyBase.OnScroll(e)
+        ' Windows moves the picture of the rows, and the thumb with it
+        Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnMouseDown(e As MouseEventArgs)
+        Dim thumb = ThumbBounds()
+        If Not thumb.IsEmpty AndAlso e.X >= thumb.X - Theme.Px(4) AndAlso e.Y > ColumnHeadersHeight Then
+            _thumbGrip = If(e.Y >= thumb.Top AndAlso e.Y <= thumb.Bottom, e.Y - thumb.Top, thumb.Height \ 2)
+            DragThumb(e.Y)
+            Return
+        End If
+        MyBase.OnMouseDown(e)
+    End Sub
+
+    Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
+        If _thumbGrip >= 0 Then DragThumb(e.Y) Else MyBase.OnMouseMove(e)
+    End Sub
+
+    Protected Overrides Sub OnMouseUp(e As MouseEventArgs)
+        If _thumbGrip < 0 Then
+            MyBase.OnMouseUp(e)
+        Else
+            _thumbGrip = -1
+            Invalidate()
+        End If
+    End Sub
+
+    Private Sub DragThumb(mouseY As Integer)
+        Dim thumb = ThumbBounds()
+        If thumb.IsEmpty Then Return
+        Dim top = ColumnHeadersHeight + Theme.Px(4)
+        Dim room = Height - top - Theme.Px(8) - thumb.Height
+        ScrollToRow(CInt(Math.Round((mouseY - _thumbGrip - top) / CDbl(room) * LastFirstRow)))
+    End Sub
+
+    Private Sub DrawThumb(g As Graphics)
+        Dim thumb = ThumbBounds()
+        If thumb.IsEmpty Then Return
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        Using path = Draw.RoundedPath(thumb, thumb.Width / 2.0F), brush As New SolidBrush(If(_thumbGrip >= 0, Theme.Accent, Theme.Line))
+            g.FillPath(brush, path)
+        End Using
+        g.SmoothingMode = SmoothingMode.Default
     End Sub
 
     ' ---------- Drawing ----------
@@ -238,10 +501,26 @@ Public Class AppGrid
         If TypeOf e.Value Is StatusValue Then
             Dim status = DirectCast(e.Value, StatusValue)
             e.PaintBackground(e.CellBounds, True)
+            If status.Name = "" Then
+                e.Handled = True
+                Return
+            End If
             Dim pill = Draw.PillSize(status.Name)
             Dim space = ContentBounds(e)
             Draw.Pill(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - pill.Height) \ 2, Math.Min(pill.Width, space.Width), pill.Height),
                 status.Name, Theme.StatusColors(status.Code))
+        ElseIf TypeOf e.Value Is SignedValue Then
+            Dim change = DirectCast(e.Value, SignedValue)
+            e.PaintBackground(e.CellBounds, True)
+            TextRenderer.DrawText(e.Graphics, change.Text, Theme.BodyStrongFont, ContentBounds(e), If(change.Value < 0, Theme.BadText, Theme.GoodText), Draw.OneLine Or TextFormatFlags.Right)
+        ElseIf TypeOf e.Value Is ProductValue Then
+            Dim product = DirectCast(e.Value, ProductValue)
+            e.PaintBackground(e.CellBounds, True)
+            Dim space = ContentBounds(e)
+            Dim side = Theme.Px(28)
+            Photos.Paint(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - side) \ 2, side, side), product.ImageFile, product.Name)
+            Dim textLeft = space.X + side + Theme.Px(10)
+            TextRenderer.DrawText(e.Graphics, product.Name, e.CellStyle.Font, New Rectangle(textLeft, space.Y, space.Right - textLeft, space.Height), Theme.Text, Draw.OneLine)
         ElseIf TypeOf e.Value Is ProgressValue Then
             Dim progress = DirectCast(e.Value, ProgressValue)
             e.PaintBackground(e.CellBounds, True)
@@ -260,12 +539,11 @@ Public Class AppGrid
     ' Drawn here so the title lines up with the cells below, with no lines between columns
     Private Shared Sub DrawHeader(e As DataGridViewCellPaintingEventArgs)
         Dim bounds = e.CellBounds
-        Using back As New SolidBrush(Theme.Head), line As New Pen(Theme.Line)
+        Using back As New SolidBrush(Theme.Surface)
             e.Graphics.FillRectangle(back, bounds)
-            e.Graphics.DrawLine(line, bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1)
         End Using
         Dim alignRight = e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
-        TextRenderer.DrawText(e.Graphics, Convert.ToString(e.Value), Theme.SmallStrongFont, ContentBounds(e), Theme.Text,
+        TextRenderer.DrawText(e.Graphics, Convert.ToString(e.Value), Theme.SmallStrongFont, ContentBounds(e), Theme.Muted,
             Draw.OneLine Or If(alignRight, TextFormatFlags.Right, TextFormatFlags.Left))
     End Sub
 
@@ -279,7 +557,7 @@ Public Class AppGrid
 
     Private Shared Function ContentBounds(e As DataGridViewCellPaintingEventArgs) As Rectangle
         Dim p = e.CellStyle.Padding
-        Return New Rectangle(e.CellBounds.X + p.Left, e.CellBounds.Y, Math.Max(1, e.CellBounds.Width - p.Horizontal), e.CellBounds.Height - 1)
+        Return New Rectangle(e.CellBounds.X + p.Left, e.CellBounds.Y, Math.Max(1, e.CellBounds.Width - p.Horizontal), e.CellBounds.Height)
     End Function
 
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
@@ -291,13 +569,14 @@ Public Class AppGrid
             TextRenderer.DrawText(g, _emptyText, Theme.BodyFont, New Rectangle(0, EmptyTop(), Width, Theme.Px(24)), Theme.Muted,
                 Draw.OneLine Or TextFormatFlags.HorizontalCenter)
         End If
+        DrawThumb(g)
         DrawRoundBorder(g)
     End Sub
 
     Private Sub DrawPlaceholders(g As Graphics)
         Dim rowSize = Theme.Px(Theme.RowHeight)
         Dim y = ColumnHeadersHeight
-        Using surface As New SolidBrush(Theme.Surface), grey As New SolidBrush(Theme.Track), line As New Pen(Theme.Line)
+        Using surface As New SolidBrush(Theme.Surface), grey As New SolidBrush(Theme.Head)
             g.FillRectangle(surface, 0, y, Width, Height - y)
             g.SmoothingMode = SmoothingMode.AntiAlias
             Dim row = 0
@@ -311,7 +590,6 @@ Public Class AppGrid
                         g.FillPath(grey, path)
                     End Using
                 Next
-                g.DrawLine(line, 0, y + rowSize - 1, Width, y + rowSize - 1)
                 y += rowSize
                 row += 1
             End While
@@ -325,11 +603,10 @@ Public Class AppGrid
         Dim radius = Theme.Px(Theme.PanelRadius)
         Dim bounds As New RectangleF(0.5F, 0.5F, Width - 1, Height - 1)
         Using path = Draw.RoundedPath(bounds, radius), outside As New GraphicsPath(),
-              back As New SolidBrush(If(Parent Is Nothing, Theme.Back, Parent.BackColor)), pen As New Pen(Theme.Line)
+              back As New SolidBrush(If(Parent Is Nothing, Theme.Back, Parent.BackColor))
             outside.AddRectangle(New RectangleF(-1, -1, Width + 2, Height + 2))
             outside.AddPath(path, False)
             g.FillPath(back, outside)
-            g.DrawPath(pen, path)
         End Using
         g.SmoothingMode = SmoothingMode.Default
     End Sub
@@ -338,6 +615,8 @@ Public Class AppGrid
         If disposing Then
             _loadingDelay.Dispose()
             _highlightTimer.Dispose()
+            _hint.Dispose()
+            StopListening()
         End If
         MyBase.Dispose(disposing)
     End Sub

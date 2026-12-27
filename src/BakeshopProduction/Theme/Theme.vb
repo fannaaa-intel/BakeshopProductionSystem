@@ -31,6 +31,10 @@ Public NotInheritable Class Theme
     Public Shared ReadOnly Property Muted As Color = Hex("#585D78")
     Public Shared ReadOnly Property DisabledText As Color = Hex("#8B9097")
 
+    ' Bread: only for the tray of buns
+    Public Shared ReadOnly Property Crust As Color = Hex("#F2AE49")
+    Public Shared ReadOnly Property CrustLight As Color = Hex("#FFD893")
+
     ' ---------- Colours with a meaning ----------
     Public Shared ReadOnly Property PlannedBack As Color = Hex("#E6E8EB")
     Public Shared ReadOnly Property PlannedText As Color = Hex("#444C55")
@@ -57,13 +61,23 @@ Public NotInheritable Class Theme
     Public Shared ReadOnly Property BodyStrongFont As New Font(Semibold, 10.5F)
     Public Shared ReadOnly Property SmallFont As New Font(Regular, 9.75F)
     Public Shared ReadOnly Property SmallStrongFont As New Font(Semibold, 9.75F)
+    ''' <summary>The shop name in the side menu.</summary>
+    Public Shared ReadOnly Property BrandFont As New Font(Semibold, 12.0F)
+    ''' <summary>10 px at 100% scaling: minimize, maximize, close.</summary>
+    Public Shared ReadOnly Property WindowIconFont As New Font("Segoe MDL2 Assets", 7.5F)
     ''' <summary>16 px at 100% scaling.</summary>
     Public Shared ReadOnly Property IconFont As New Font("Segoe MDL2 Assets", 12.0F)
     ''' <summary>18 px at 100% scaling.</summary>
     Public Shared ReadOnly Property MenuIconFont As New Font("Segoe MDL2 Assets", 13.5F)
 
+    ''' <summary>40 px at 100% scaling, on empty pages.</summary>
+    Public Shared ReadOnly Property LargeIconFont As New Font("Segoe MDL2 Assets", 30.0F)
+
     ' ---------- Sizes, in pixels at 100% scaling ----------
     Public Const SideWidth As Integer = 216
+    ''' <summary>On a small screen the side menu shows icons only.</summary>
+    Public Const SideNarrowWidth As Integer = 64
+    Public Const WideWindow As Integer = 1200
     Public Const BarHeight As Integer = 56
     Public Const MenuItemHeight As Integer = 44
     Public Const ControlHeight As Integer = 36
@@ -97,7 +111,7 @@ Public NotInheritable Class Theme
             Case "PLANNED" : Return New StatusColorPair(PlannedBack, PlannedText)
             Case "IN_PROGRESS" : Return New StatusColorPair(InProgressBack, InProgressText)
             Case "COMPLETED" : Return New StatusColorPair(CompletedBack, CompletedText)
-            Case "CANCELLED", "EXPIRED" : Return New StatusColorPair(CancelledBack, CancelledText)
+            Case "CANCELLED", "EXPIRED", "LOW" : Return New StatusColorPair(CancelledBack, CancelledText)
             Case "EXPIRING_SOON" : Return New StatusColorPair(ExpiringBack, ExpiringText)
             Case "OK" : Return New StatusColorPair(Color.Transparent, GoodText)
             Case Else : Return New StatusColorPair(PlannedBack, PlannedText)

@@ -60,6 +60,10 @@ Public Class AppButton
         End Set
     End Property
 
+    ''' <summary>No border and no fill until the mouse is over it, for small icon buttons.</summary>
+    <DefaultValue(False)>
+    Public Property IsQuiet As Boolean
+
     ''' <summary>True while waiting for an answer: shows a turning circle and ignores clicks.</summary>
     <DefaultValue(False)>
     Public Property Working As Boolean
@@ -159,6 +163,7 @@ Public Class AppButton
             fill = If(pressed, Theme.Selected, If(hover, Theme.Head, Theme.Surface))
             border = Theme.Line
             ink = If(_kind = ButtonKind.Danger, Theme.BadText, Theme.Text)
+            If IsQuiet Then border = fill
         End If
 
         g.Clear(If(Parent Is Nothing, Theme.Back, Parent.BackColor))

@@ -11,6 +11,7 @@
 
   const LEAST_WORK_MS = 700;   // long enough to see the pattern turn
   const WELCOME_MS = 1300;
+  const COVERED_MS = 480;      // the left colour has reached the window buttons
 
   // ---------- The pattern: shapes turn a quarter when something happens ----------
 
@@ -170,6 +171,7 @@
       wave();
       form.inert = true;
       setText($("welcome"), `Welcome, ${result.name}`);
+      setTimeout(() => app.postMessage({ type: "covered" }), COVERED_MS);
       setTimeout(() => app.postMessage({ type: "loginDone" }), WELCOME_MS);
       return;
     }
@@ -194,7 +196,8 @@
   app.addEventListener("message", ({ data }) => {
     if (data.type === "init") {
       username.value = data.username;
-      remember.checked = data.username !== "";
+      remember.checked = data.remember;
+      if (data.locked) setText($("lead"), "Locked while you were away. Sign in to continue");
       showCaps(data.capsLock);
       showFilled();
       body.classList.add("open");

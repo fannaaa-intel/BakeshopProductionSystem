@@ -68,11 +68,6 @@ Public Class StatusSteps
             Dim item = _steps(i)
             Dim isLast = i = _steps.Count - 1
             Dim stepSize = StepHeight(item, isLast)
-            If Not isLast Then
-                Using pen As New Pen(If(item.State = StepState.Done, Theme.Accent, Theme.Line), Theme.Px(2))
-                    g.DrawLine(pen, dot \ 2, y + dot + Theme.Px(3), dot \ 2, y + stepSize - Theme.Px(3))
-                End Using
-            End If
             DrawDot(g, New Rectangle(0, y, dot, dot), item.State)
 
             Dim waiting = item.State = StepState.Waiting

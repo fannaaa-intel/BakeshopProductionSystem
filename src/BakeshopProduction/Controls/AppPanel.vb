@@ -1,7 +1,7 @@
 Imports System.Drawing
 Imports System.Windows.Forms
 
-''' <summary>White panel with 8 px corners and a thin border.</summary>
+''' <summary>White panel with 8 px corners. No border: the page colour around it is enough.</summary>
 Public Class AppPanel
     Inherits Panel
 
@@ -14,6 +14,6 @@ Public Class AppPanel
 
     Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
         e.Graphics.Clear(If(Parent Is Nothing, Theme.Back, Parent.BackColor))
-        Draw.Box(e.Graphics, ClientRectangle, Theme.Px(Theme.PanelRadius), BackColor, Theme.Line)
+        Draw.Box(e.Graphics, ClientRectangle, Theme.Px(Theme.PanelRadius), BackColor, BackColor)
     End Sub
 End Class

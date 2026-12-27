@@ -2,7 +2,7 @@
 
 **Theme:** Blueberry, chosen by the client.
 
-**Reference:** open `design/prototype.html` in a browser and click through. Pictures are in `design/screens/`. They set the look for the main screens. Where this file says more, this file wins. The prototype's sign-in screen is replaced by section 5.
+**Reference:** open `design/prototype.html` in a browser and click through. Pictures are in `design/screens/`. They set the content of the main screens. Where this file says more, this file wins: the app has softer shapes, no lines, and no Windows title bar. The prototype's sign-in screen is replaced by section 5.
 
 ## 1. Principles
 
@@ -11,7 +11,8 @@
 3. **Say what is wrong and what to do.** "Cocoa powder is short" and not "Error".
 4. **Same place, every screen.** Menu left, title top, main button top right.
 5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change. Nothing blinks or loops for decoration, except the pattern on the login.
-6. **Real data only.** No sample numbers or names in the code.
+6. **No lines.** Space and soft colour separate things: no table lines, no borders around panels, no time lines. Only a box to type in has a border.
+7. **Real data only.** No sample numbers or names in the code.
 
 ## 2. Blueberry colours
 
@@ -32,18 +33,18 @@
 | AccentText | Selected filter text | `#34459C` |
 | Back | Page background | `#F3F4FA` |
 | Surface | Tables, panels | `#FFFFFF` |
-| Line | Borders | `#D6D9E8` |
+| Line | Border of a white button, empty step, scroll thumb | `#D6D9E8` |
 | InputLine | Border of a text box | `#9AA3AC` |
-| Head | Table header | `#E9EBF6` |
+| Head | Empty bun, loading rows, button under the mouse | `#E9EBF6` |
 | Selected | Selected row | `#DFE3F7` |
-| Track | Empty part of a progress bar, loading rows | `#DDE1E5` |
+| Track | Empty part of a progress bar | `#DDE1E5` |
 | Text | Main text | `#20233A` |
 | Muted | Second-level text | `#585D78` |
 | DisabledText | Text on a disabled button | `#8B9097` |
 
 The same values go in `Theme.vb` and in `Web/shared/theme.css`. No other file holds a colour.
 
-Two bread colours are only for the login pattern, and live only in `theme.css`: Crust `#F2AE49` and CrustLight `#FFD893`.
+Two bread colours are only for bread shapes: the login pattern and the tray of buns. Crust `#F2AE49` and CrustLight `#FFD893`.
 
 **Meaning**
 
@@ -76,8 +77,8 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 | Part | Size |
 |---|---|
 | Smallest supported screen | 1366 x 768 |
-| Main windows | Open maximized, with the taskbar visible |
-| Side menu | 216 px wide |
+| Main windows | Open maximized, with the taskbar visible. No Windows title bar: the app draws its own minimize, restore and close in its top bar, and the bar can be dragged |
+| Side menu | 216 px wide. On a window narrower than 1200 px (a small screen at 125%) it shows only icons, 64 px wide, with the words when the mouse is on them |
 | Top bar | 56 px high |
 | Menu item | 44 px high |
 | Buttons and inputs | 36 px high |
@@ -92,13 +93,13 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 |---|---|---|
 | Sign in | See section 5 | Sign in |
 | Dashboard | See section 6 | New production |
-| Productions | Filters with counts, search, list, details of the selected row | New production; in details, the next step |
+| Productions | Filters with counts, search, list with photos. Details of the selected row: tray of buns, figures, steps, recorded pieces | New production; in details, the next step |
 | Bill of materials | Products, recipe, batch size, stock, how many can be made | New production |
-| New production | Product, pieces, batches, date, material check | Save as planned |
-| Record output | Good so far, good pieces, rejected pieces | Record output |
+| New production | Products with photos, pieces (− and + change one batch), batches, date, remarks, material check | Save as planned |
+| Record output | Good so far, good pieces, rejected pieces, the new total and a tray that fills while typing | Record output |
 | Complete production | Each material: on hand, deduct, after. Product: added, after | Complete production |
-| Stock movements | Date, production no., item, lot, expiry, movement, signed quantity, person | None |
-| Stock and expiry | Item, lot, on hand, expiry date, days left; filters: All, Expiring soon, Expired | Write off, for the selected lot |
+| Stock movements | Date, production no., item, lot, expiry, movement, signed quantity, person, reason; filters: kind, days, search | None |
+| Stock and expiry | Item, lot, on hand, expiry date, days left; filters: All, Expiring soon, Expired. Details: this lot, and all lots of the item | Write off, for the selected lot |
 
 **Buttons in the details panel**
 
@@ -106,7 +107,8 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 |---|---|---|
 | Planned | Start production | Cancel production |
 | In progress, no pieces recorded | Record output | Cancel production |
-| In progress, some recorded | Complete production | Record output |
+| In progress, some good recorded | Complete production | Record output |
+| In progress, only rejected recorded | Record output | None |
 | Completed or Cancelled | None | None |
 
 Viewers see no buttons that change data.
@@ -118,7 +120,9 @@ Viewers see no buttons that change data.
 | No productions yet | "No productions yet. Create the first one." with New production |
 | No match | "Nothing matches your search." with Clear search |
 | Saving | Button disabled until the answer comes back, so it cannot be clicked twice |
-| Cannot save or load | "This did not work. Nothing was changed. Try again, or ask your administrator." Details go to the log |
+| Cannot save | "This did not work. Nothing was changed. Try again, or ask your administrator." Details go to the log |
+| Cannot load a page | "This page could not load. Try again, or ask your administrator." with Try again |
+| Cannot refresh an open page | The page stays, with "Could not refresh. Showing figures from 23:38." in the top bar |
 | A rule is broken | The message from the database, as it is |
 
 ## 5. Web login
@@ -163,24 +167,9 @@ A web page inside the app. It must feel alive and be the first sign that this is
 
 **Dashboard.** Also a web page, using the same setup as the login. Every number is live.
 
-```text
-+--------------------------------------------------------------+
-| Good morning, Maria                       [ New production ] |
-| Sunday, 27 December 2026                                     |
-+--------------------------------------+-----------------------+
-| Today's bakes                        | Materials to watch    |
-| time line, one bar per production,   | low or expiring soon, |
-| marks where output was recorded,     | most urgent first     |
-| a line at the current time           |                       |
-+------+-------+-------+-------+-------+-----------------------+
-| Planned | In progress | Good today | Rejected today          |
-+--------------------------------------+-----------------------+
-| Good pieces, last 7 days             | Latest activity       |
-| one bar per day, details on hover    | who did what, when    |
-+--------------------------------------+-----------------------+
-```
+From top to bottom: greeting, date and New production; the four figures in one strip; then on the left today's bakes and the last 7 days, on the right materials to watch and the latest activity.
 
-- "Today's bakes" is the main element. It answers "what is in the oven, and are we on time".
+- "Today's bakes" is the main element. Each bake is a card with its photo and a tray of 24 buns that fills as good pieces are recorded.
 - The four figures sit in one strip, not in four separate cards. They count up when they change.
 - The chart uses one colour, starts at zero, and shows good and rejected on hover.
 - Clicking a bake, material or activity opens it.
@@ -192,12 +181,15 @@ A web page inside the app. It must feel alive and be the first sign that this is
 |---|---|---|
 | Menu icons and counts | Side menu | Count beside Productions (in progress) and Stock and expiry (expired or soon) |
 | User menu | Top right | Name, role, About, Sign out |
+| Tray of 24 buns | Dashboard, production details, Record output | Fills bun by bun. Only a full plan fills the tray |
 | Status steps | Production details | Planned, In progress, Completed, with who and when |
-| Progress bar | Lists, details | Fills to the new value after output is recorded |
+| Progress bar | Lists | Fills to the new value after output is recorded |
 | Toast message | Bottom right | "Production PRD-000012 completed". Closes after 4 seconds |
 | Changed row | Lists | Lights up for 2 seconds after a change |
+| Dim background | Behind every small window | The main window goes dim |
+| Slim scroll thumb | Tables | Thin and rounded instead of the Windows scroll bar |
 | Loading rows | Lists | Grey placeholder rows, only if loading takes more than 0.3 seconds |
-| Product photo | Bill of materials, New production | Small square photo; first letter of the name if there is none |
+| Product photo | Every list and panel with a product | Small square photo; first letter of the name if there is none |
 | Days left | Stock and expiry, movements | "3 days left", "Expires today", "Expired" |
 | Lock screen | Whole app | After 15 minutes idle, back to the login with the username kept |
 
@@ -215,13 +207,14 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Theme | One class, `Theme.vb`, one property per token. No colour typed anywhere else |
 | Main window | One form: menu panel, top bar panel, page panel. Pages are UserControls placed in the page panel |
 | Web pages | Login and dashboard only, through one shared `WebPageView` control (ARCHITECTURE.md section 9) |
-| Panels | `AppPanel` class that draws the 8 px corners and border |
+| Panels | `AppPanel` class that draws the 8 px corners. `StackPanel` for parts below each other |
 | Main button | Small `AppButton` class: flat, 6 px corners, icon, hover, disabled and working states |
-| Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, horizontal lines only, full-row select, read-only, double-buffered |
+| Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, no lines, soft tint under the mouse, full-row select, read-only, double-buffered |
 | Status and progress | Draw in the grid's `CellPainting` event |
-| Windows | `FixedDialog`, centred on parent, Esc closes, Enter runs the main button |
+| Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes, Enter runs the action |
 | Resizing | `Dock` and `TableLayoutPanel`, not fixed positions |
-| Display scaling | `AutoScaleMode = Dpi`; check at 100% and 125% |
+| Display scaling | `AutoScaleMode = Dpi`; check at 100% and 125%. Set heights in code with `Theme.Px` |
+| Small screens | Give up the least useful part instead of cutting text: `AppGrid.HideWhenNarrow` leaves out a column, the details panel leaves out the tray, a small window makes its table shorter |
 | Keyboard | Tab order follows reading order; every input has a label |
 
 No paid control library is needed.

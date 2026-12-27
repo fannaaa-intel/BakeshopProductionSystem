@@ -20,13 +20,21 @@
   --text: #20233A;
   --muted: #585D78;
   --disabled-text: #8B9097;
+  --planned-back: #E6E8EB;
+  --planned-text: #444C55;
+  --in-progress-back: #DCE8F8;
+  --in-progress-text: #1D4F8C;
+  --completed-back: #DDF0E2;
+  --completed-text: #1D6135;
+  --cancelled-back: #F6E1DF;
+  --cancelled-text: #8F2A22;
   --expiring-back: #FFF0C9;
   --expiring-text: #7A4E12;
   --bad-back: #FDF3F2;
   --bad-text: #B3261E;
   --good-text: #1D6B38;
 
-  /* Bread: only for the pattern on the login */
+  /* Bread: only for the bread shapes on the login and the dashboard */
   --crust: #F2AE49;
   --crust-light: #FFD893;
 

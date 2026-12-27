@@ -9,6 +9,13 @@ Friend Module ReaderExtensions
     End Function
 
     <Extension>
+    Public Function NumberOrNothing(reader As DbDataReader, column As String) As Integer?
+        Dim i = reader.GetOrdinal(column)
+        If reader.IsDBNull(i) Then Return Nothing
+        Return reader.GetInt32(i)
+    End Function
+
+    <Extension>
     Public Function Quantity(reader As DbDataReader, column As String) As Decimal
         Return reader.GetDecimal(reader.GetOrdinal(column))
     End Function

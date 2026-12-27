@@ -61,7 +61,9 @@ p, h1 { margin: 0; }
 
 /* ---------- Right: name, date and time ---------- */
 
-header { grid-area: 1 / 2; display: flex; align-items: baseline; justify-content: space-between; padding: 28px 32px; }
+/* The app draws minimize, maximize and close over the last 138 px. The window can be dragged by this row. */
+header { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 162px 0 32px; app-region: drag; }
+.drag { grid-area: 1 / 1; height: 48px; z-index: 1; app-region: drag; }
 .brand { font-size: 16px; font-weight: 600; color: var(--accent); }
 .now { display: flex; gap: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .now time { color: var(--text); font-weight: 600; }

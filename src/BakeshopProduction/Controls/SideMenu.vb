@@ -1,0 +1,194 @@
+Imports System.Collections.Generic
+Imports System.ComponentModel
+Imports System.Drawing
+Imports System.Linq
+Imports System.Windows.Forms
+
+''' <summary>One line in the side menu: icon, words and a live count. Works with the mouse and the keyboard.</summary>
+Public Class SideMenuItem
+    Inherits Button
+
+    Private ReadOnly _icon As String
+    Private _isCurrent As Boolean
+    Private _hover As Boolean
+    Private _count As Integer
+    Private _countMeaning As String = ""
+    Private _isNarrow As Boolean
+
+    Public Sub New(icon As String, text As String)
+        SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
+        _icon = icon
+        Me.Text = text
+        AccessibleName = text
+        Height = Theme.MenuItemHeight
+        Margin = New Padding(0)
+        Cursor = Cursors.Hand
+    End Sub
+
+    <DefaultValue(False)>
+    Public Property IsCurrent As Boolean
+        Get
+            Return _isCurrent
+        End Get
+        Set(value As Boolean)
+            _isCurrent = value
+            Invalidate()
+        End Set
+    End Property
+
+    ''' <summary>Only the icon, with a small number on it.</summary>
+    Friend Property IsNarrow As Boolean
+        Get
+            Return _isNarrow
+        End Get
+        Set(value As Boolean)
+            _isNarrow = value
+            Invalidate()
+        End Set
+    End Property
+
+    ''' <summary>The number at the right. 0 hides it.</summary>
+    Public Sub SetCount(count As Integer, meaning As String)
+        If count = _count AndAlso meaning = _countMeaning Then Return
+        _count = count
+        _countMeaning = meaning
+        AccessibleName = If(count = 0, Text, $"{Text}, {count} {meaning}")
+        Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnMouseEnter(e As EventArgs)
+        _hover = True
+        MyBase.OnMouseEnter(e)
+        Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnMouseLeave(e As EventArgs)
+        _hover = False
+        MyBase.OnMouseLeave(e)
+        Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnPaint(pevent As PaintEventArgs)
+        Dim g = pevent.Graphics
+        g.Clear(If(_isCurrent, Theme.SideOn, If(_hover, Theme.Blend(Theme.Side, Theme.SideOn, 0.5), Theme.Side)))
+        Dim ink = If(_isCurrent OrElse _hover, Theme.SideOnText, Theme.SideText)
+        If _isCurrent Then
+            Using brush As New SolidBrush(Theme.Mark)
+                g.FillRectangle(brush, 0, 0, Theme.Px(4), Height)
+            End Using
+        End If
+
+        Dim iconWidth = Theme.Px(20)
+        Dim iconLeft = If(_isNarrow, (Width - iconWidth) \ 2, Theme.Px(19))
+        TextRenderer.DrawText(g, _icon, Theme.MenuIconFont, New Rectangle(iconLeft, 0, iconWidth, Height), ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
+        If _isNarrow Then DrawSmallCount(g) Else DrawWords(g, ink)
+
+        If Focused AndAlso ShowFocusCues Then
+            Using pen As New Pen(Theme.Mark, Theme.Px(2))
+                g.DrawRectangle(pen, Theme.Px(3), Theme.Px(3), Width - Theme.Px(6), Height - Theme.Px(6))
+            End Using
+        End If
+    End Sub
+
+    Private Sub DrawSmallCount(g As Graphics)
+        If _count = 0 Then Return
+        Dim words = If(_count > 9, "9+", _count.ToString(Globalization.CultureInfo.InvariantCulture))
+        Draw.Pill(g, New Rectangle(Width \ 2 + Theme.Px(6), Theme.Px(3), Theme.Px(21), Theme.Px(16)), words, New StatusColorPair(Theme.Mark, Theme.Side))
+    End Sub
+
+    Private Sub DrawWords(g As Graphics, ink As Color)
+        Dim right = Width - Theme.Px(16)
+        If _count > 0 Then
+            Dim words = If(_count > 99, "99+", _count.ToString(Globalization.CultureInfo.InvariantCulture))
+            Dim pillWidth = Math.Max(Theme.Px(24), Draw.Measure(words, Theme.SmallStrongFont).Width + Theme.Px(14))
+            Dim pill As New Rectangle(right - pillWidth, (Height - Theme.Px(20)) \ 2, pillWidth, Theme.Px(20))
+            Draw.Pill(g, pill, words, New StatusColorPair(If(_isCurrent, Theme.Side, Theme.SideOn), Theme.SideOnText))
+            right = pill.Left - Theme.Px(8)
+        End If
+        Dim textLeft = Theme.Px(50)
+        TextRenderer.DrawText(g, Text, If(_isCurrent, Theme.BodyStrongFont, Theme.BodyFont), New Rectangle(textLeft, 0, right - textLeft, Height), ink, Draw.OneLine)
+    End Sub
+End Class
+
+''' <summary>The deep blueberry column at the left: shop name, menu, and sign out at the bottom.</summary>
+Public Class SideMenu
+    Inherits Panel
+
+    Private ReadOnly _items As New List(Of SideMenuItem)
+    Private ReadOnly _name As New CaptionLabel With {
+        .Dock = DockStyle.Top, .Height = Theme.BarHeight, .Font = Theme.BrandFont, .ForeColor = Theme.SideOnText,
+        .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(18, 0, 0, 0), .UseMnemonic = False}
+    Private ReadOnly _list As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(0, 8, 0, 0)}
+    Private ReadOnly _tip As New ToolTip()
+    Private ReadOnly _shopName As String
+
+    Public Sub New(shopName As String)
+        _shopName = shopName
+        BackColor = Theme.Side
+        Width = Theme.SideWidth
+        Padding = New Padding(0, 0, 0, 16)
+        _name.Text = shopName
+        Controls.Add(_list)
+        Controls.Add(_name)
+    End Sub
+
+    Public Function AddItem(icon As String, text As String, onClick As Action) As SideMenuItem
+        Dim item As New SideMenuItem(icon, text) With {.Dock = DockStyle.Top, .TabIndex = _items.Count}
+        AddHandler item.Click, Sub() onClick()
+        _items.Add(item)
+        _list.Controls.Add(item)
+        item.BringToFront()
+        Return item
+    End Function
+
+    Public Function AddBottomItem(icon As String, text As String, onClick As Action) As SideMenuItem
+        Dim item As New SideMenuItem(icon, text) With {.Dock = DockStyle.Bottom, .TabIndex = 100}
+        AddHandler item.Click, Sub() onClick()
+        Controls.Add(item)
+        item.SendToBack()
+        Return item
+    End Function
+
+    ''' <summary>Icons only, to leave more room for the pages. The words show when the mouse is on an icon.</summary>
+    Public Sub SetNarrow(isNarrow As Boolean)
+        Width = Theme.Px(If(isNarrow, Theme.SideNarrowWidth, Theme.SideWidth))
+        _name.Text = If(isNarrow, _shopName.Substring(0, 1), _shopName)
+        _name.TextAlign = If(isNarrow, ContentAlignment.MiddleCenter, ContentAlignment.MiddleLeft)
+        _name.Padding = New Padding(If(isNarrow, 0, Theme.Px(18)), 0, 0, 0)
+        For Each item In _list.Controls.OfType(Of SideMenuItem)().Concat(Controls.OfType(Of SideMenuItem)())
+            item.IsNarrow = isNarrow
+            _tip.SetToolTip(item, If(isNarrow, item.Text, ""))
+        Next
+    End Sub
+
+    Protected Overrides Sub Dispose(disposing As Boolean)
+        If disposing Then _tip.Dispose()
+        MyBase.Dispose(disposing)
+    End Sub
+
+    Public Sub SetCurrent(current As SideMenuItem)
+        For Each item In _items
+            item.IsCurrent = item Is current
+        Next
+    End Sub
+End Class
+
+''' <summary>Text in the top bar. The mouse goes through it to the window, so the window can be dragged there.</summary>
+Public Class CaptionLabel
+    Inherits Label
+
+    Protected Overrides Sub WndProc(ByRef m As Message)
+        MyBase.WndProc(m)
+        If m.Msg = &H84 Then m.Result = New IntPtr(-1)
+    End Sub
+End Class
+
+''' <summary>The empty part of the top bar. The window can be dragged there.</summary>
+Public Class CaptionPanel
+    Inherits Panel
+
+    Protected Overrides Sub WndProc(ByRef m As Message)
+        MyBase.WndProc(m)
+        If m.Msg = &H84 Then m.Result = New IntPtr(-1)
+    End Sub
+End Class

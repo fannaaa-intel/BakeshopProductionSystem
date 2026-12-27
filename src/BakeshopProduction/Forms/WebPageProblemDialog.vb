@@ -5,34 +5,23 @@ Imports System.Windows.Forms
 
 ''' <summary>A normal window for when the login page cannot open: WebView2 is missing, or something else went wrong.</summary>
 Public Class WebPageProblemDialog
-    Inherits Form
+    Inherits AppDialog
 
     ' Microsoft's own address for the small WebView2 installer
     Private Const DownloadAddress As String = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 
     Public Sub New(isMissing As Boolean)
         SuspendLayout()
-        AutoScaleDimensions = New SizeF(96, 96)
-        AutoScaleMode = AutoScaleMode.Dpi
-        Text = "Bakeshop"
-        Font = Theme.BodyFont
-        BackColor = Theme.Surface
-        FormBorderStyle = FormBorderStyle.FixedDialog
-        MaximizeBox = False
-        MinimizeBox = False
-        ShowInTaskbar = False
-        StartPosition = FormStartPosition.CenterParent
         ClientSize = New Size(480, 232)
-        Padding = New Padding(Theme.PagePadding)
 
-        Dim title As New Label With {.Dock = DockStyle.Top, .Height = 36, .Font = Theme.PanelTitleFont, .ForeColor = Theme.Text}
+        Dim title As String
         Dim body As New Label With {.Dock = DockStyle.Fill, .ForeColor = Theme.Text}
         If isMissing Then
-            title.Text = "One Windows part is missing"
+            title = "One Windows part is missing"
             body.Text = "The sign-in page needs Microsoft Edge WebView2, a free part of Windows from Microsoft." &
                 Environment.NewLine & Environment.NewLine & "Get it, install it, then open Bakeshop again."
         Else
-            title.Text = "The sign-in page did not open"
+            title = "The sign-in page did not open"
             body.Text = "Close Bakeshop and open it again. If it still does not work, ask your administrator."
         End If
 
@@ -51,8 +40,8 @@ Public Class WebPageProblemDialog
         CancelButton = closeButton
 
         Controls.Add(body)
-        Controls.Add(title)
         Controls.Add(buttons)
+        AddTitle(title)
         ResumeLayout(True)
     End Sub
 
