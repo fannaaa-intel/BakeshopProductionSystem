@@ -1,0 +1,243 @@
+# PLAN: Bakeshop Production Management System
+
+**Goal:** record the production of finished goods from available raw materials, and keep stock correct on both sides.
+
+**Level:** a modern, enterprise-level desktop system that a new staff member can use on day one.
+
+**Stack:** VB.NET Windows Forms, WebView2 for the web login and dashboard, MySQL through XAMPP
+
+**Read with:** [DESIGN.md](DESIGN.md) for how it looks, [ARCHITECTURE.md](ARCHITECTURE.md) for how it works, [PROMPTS.md](PROMPTS.md) for the prompt of each phase
+
+---
+
+## 1. Status
+
+| Phase | Name | State |
+|---|---|---|
+| 0 | Client decisions | **Done.** Theme: Blueberry |
+| 1 | Database upgrade | **Next** |
+| 2 | Foundation | Waiting |
+| 3 | Web login | Waiting |
+| 4 | Main window and dashboard | Waiting |
+| 5 | Bill of materials | Waiting |
+| 6 | Create and monitor | Waiting |
+| 7 | Record output | Waiting |
+| 8 | Complete and check stock | Waiting |
+| 9 | Test, harden, hand over | Waiting |
+
+**Already in the folder:** a working first version of the database (`database/`, before expiry tracking) and a clickable reference for the main screens (`design/prototype.html`). No application code yet.
+
+## 2. Requirements
+
+| # | Requirement | Screen | Phase | Done when |
+|---|---|---|---|---|
+| R1 | View the Bill of Materials (BOM) | Bill of materials | 5 | Staff pick a product and see each material, quantity per batch, stock and how many pieces they can make |
+| R2 | Create production records | New production | 6 | A saved record appears as Planned with its own number |
+| R3 | Record finished products and quantities | Record output | 7 | Good and rejected pieces are saved, more than once per production if needed |
+| R4 | Monitor production status | Dashboard, Productions | 4, 6 | Staff see what is planned, in progress, completed and cancelled, and it updates by itself |
+| R5 | Complete production | Complete production | 8 | Staff see what will change, confirm, and the status becomes Completed |
+| R6 | Check material deductions and finished goods stock-in | Stock movements | 8 | Each completion shows every material out and the product in |
+| R7 | Track expiry dates | Stock and expiry | 1, 8 | Stock that expires first is used first. Expired stock is never used in production |
+| R8 | Modern web login | Sign in | 3 | Animated page inside the app, no database status shown |
+
+**The main rule:** completing a production deducts the materials, adds the finished goods and closes the record together. If any part fails, nothing changes.
+
+## 3. Enterprise standards
+
+These apply to every phase.
+
+| Standard | What it means here |
+|---|---|
+| Live data | Nothing on screen is typed into the code. Every number, name and list comes from the database |
+| Stays fresh | Lists and the dashboard refresh after each action, every 30 seconds, and with F5 |
+| Roles | Administrator, Production Staff, Viewer. Checked in the service, not only by hiding buttons |
+| Audit trail | Every status change, count and stock movement keeps who and when |
+| Safe sign-in | Hashed passwords, 5 wrong tries lock the user for 15 minutes, the app locks after 15 minutes idle |
+| No silent failure | Clear message for the user, full details in a log file |
+| Fast | A page shows its first content within 1 second on the shop's computer |
+| Usable by keyboard | F5 refresh, Ctrl+N new production, Ctrl+F search, Esc close, Enter confirm |
+| Recoverable | Daily backup, and a restore that was tested |
+| Traceable work | One Git commit or more per phase, with a version number shown in About |
+
+## 4. Phases
+
+One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check the demo yourself, then move on.
+
+### Phase 0: Client decisions (done)
+- [x] Theme chosen: Blueberry
+- [x] Main questions answered (section 7)
+
+### Phase 1: Database upgrade
+*Build notes: ARCHITECTURE.md section 5.*
+
+- [ ] Stock is kept by lot, each with an expiry date
+- [ ] Completing uses the lot that expires first and skips expired lots
+- [ ] Finished goods get an expiry date from the product's shelf life
+- [ ] Expired or spoiled stock can be written off
+- [ ] Sign-in attempts are recorded, for the lock after 5 wrong tries
+- [ ] Researched sample data: 6 to 8 real bakery products, their materials and batch recipes
+- [ ] One free-to-use photo per product, with source and licence in `database/SOURCES.md`
+- [ ] `05_check.sql` extended for expiry, and every row says PASS
+- [ ] Section 5 below filled in with the new sample numbers
+
+**Demo:** the check result, all PASS, in phpMyAdmin.
+
+### Phase 2: Foundation
+- [ ] Solution builds with no errors or warnings
+- [ ] Folders and layers as in ARCHITECTURE.md
+- [ ] App connects as `bakeshop_app` and calls one procedure
+- [ ] `Theme.vb` with the Blueberry colours
+- [ ] Shared controls: button, table, panel, status pill, progress bar, toast message, status steps
+- [ ] Error log and one place that turns errors into friendly messages
+- [ ] A hidden page that shows every control in every state (test builds only)
+
+**Demo:** the control page next to `design/prototype.html`. They match.
+
+### Phase 3: Web login
+*Design: DESIGN.md section 5.*
+
+- [ ] Login page in HTML, CSS and JavaScript, shown inside the app with WebView2
+- [ ] Animated baking tray that reacts to the user
+- [ ] Greeting by time of day, live clock
+- [ ] Show or hide password, Caps Lock notice, remember username
+- [ ] Working, wrong password, locked and welcome states
+- [ ] Lock after 5 wrong tries, with a live countdown
+- [ ] No database or connection status anywhere on the page
+
+**Demo:** sign in as each sample user. Try a wrong password 5 times. Unplug the internet: the page still works.
+
+### Phase 4: Main window and dashboard
+*Design: DESIGN.md section 6.*
+
+- [ ] Main window: side menu with icons, top bar, user menu, page area
+- [ ] Pages open without flicker, menu matches the role
+- [ ] Dashboard with live data: today's bakes, four figures, last 7 days, materials to watch, latest activity
+- [ ] Clicking a dashboard item opens the right page
+- [ ] Automatic refresh, idle lock, toast messages
+
+**Demo:** change a production in phpMyAdmin with a stored procedure. The dashboard shows it within 30 seconds.
+
+### Phase 5: Bill of materials (R1)
+- [ ] Product list with photos and search
+- [ ] Recipe per batch, on hand, available, enough for
+- [ ] The line that says how many pieces can be made and what runs out first
+
+**Demo:** sample D1 in section 5.
+
+### Phase 6: Create and monitor (R2, R4)
+- [ ] Productions list with status filters, counts, search and progress
+- [ ] Details panel with status steps and history
+- [ ] New production with a material check that updates while typing
+- [ ] Start production
+- [ ] Cancel production, with a reason
+
+**Demo:** sample D2. It saves as Planned, and Start is refused with the reason.
+
+### Phase 7: Record output (R3)
+- [ ] Record output window for good and rejected pieces
+- [ ] Shows the new total before saving
+- [ ] List, details and dashboard update right away
+
+**Demo:** sample D3. Stock has not changed.
+
+### Phase 8: Complete and check stock (R5, R6, R7)
+- [ ] Complete production window: on hand, deduct, after
+- [ ] Completing updates stock once, even if two people click together
+- [ ] Stock movements with filters, search, lot and expiry date
+- [ ] Stock and expiry page: days left, expiring soon, expired
+- [ ] Write off expired or spoiled stock, with a reason
+
+**Demo:** sample D4. Before and after numbers match section 5.
+
+### Phase 9: Test, harden, hand over
+- [ ] Every test in section 6 run, with the result written down
+- [ ] Checked at 1366 x 768 and 1920 x 1080, at 100% and 125% scaling, and by keyboard only
+- [ ] Sample passwords and the `bakeshop_app` password changed
+- [ ] Daily backup set up and restored once
+- [ ] Release build, with install steps in `INSTALL.md`
+- [ ] Short staff guide with screenshots in `USER_GUIDE.md`
+- [ ] Client's own products, recipes and opening stock loaded
+- [ ] Client signs off
+
+### A phase is finished when
+1. Its boxes are ticked and its demo works on fresh sample data.
+2. The build has no errors or warnings.
+3. `SELECT * FROM v_stock_mismatch` returns no rows.
+4. The screen matches DESIGN.md.
+5. The work is committed to Git.
+
+## 5. Sample numbers for the demos
+
+Phase 1 fills this in from the new sample data. Later phases test against it.
+
+| # | Sample | Expected result |
+|---|---|---|
+| D1 | A product and how many pieces can be made | |
+| D2 | A product and quantity where one material is short | |
+| D3 | An in-progress production with room for more output | |
+| D4 | An in-progress production ready to complete: each material before and after, product before and after | |
+| D5 | A lot that is already expired, and one that expires within 7 days | |
+
+## 6. Acceptance tests
+
+For the members assigned to test Production. Reset to fresh sample data first.
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| T1 | Open Bill of materials, pick each product | Correct materials, quantities and batch size | |
+| T2 | Create a production for one batch | Listed as Planned, shows 1 batch | |
+| T3 | Enter 0, then 1.5, as the quantity | Both refused with a clear message | |
+| T4 | Start a production with too little of one material | Refused; names the material, needed and available | |
+| T5 | Start T2, record some good and 2 rejected | Totals update; stock unchanged | |
+| T6 | Record more good pieces than planned | Refused | |
+| T7 | Complete T2 | Materials for all pieces made are deducted; only good pieces are added | |
+| T8 | Complete T2 again from a second open window | Refused; stock unchanged | |
+| T9 | Complete a production with no output | Refused | |
+| T10 | Cancel a planned production with no reason, then with one | Refused, then Cancelled with the reason shown | |
+| T11 | Compare Stock movements with T7 | Every material out and the product in, with lots | |
+| T12 | Two lots of one material, different expiry dates, then complete | The lot that expires first is used first | |
+| T13 | Start a production when only expired stock is left | Refused | |
+| T14 | Write off an expired lot | Stock drops, movement shows who and why | |
+| T15 | Sign in as viewer | Can look, cannot change anything | |
+| T16 | 5 wrong passwords | Locked, countdown shown; a correct password is refused until it ends | |
+| T17 | Leave the app for 15 minutes | Locks and asks to sign in again | |
+| T18 | Stop MySQL, then sign in, then try from an open page | Friendly message, no crash, nothing half-saved | |
+
+## 7. Decisions
+
+| Topic | Decision |
+|---|---|
+| Theme | Blueberry |
+| Other modules | They exist but belong to other teams. Build Production only, and keep the shared stock tables ready for them |
+| Expiry | Tracked for materials and finished goods |
+| Burnt or damaged pieces | They use up materials and are not added to stock |
+| Dough and fillings | Not separate items. Each recipe lists all its raw materials |
+| Sample data | Researched, for testing only |
+| Recipes | Per batch, with a yield |
+| Material rounding | Rounded up to what the unit allows, so no 8.3 eggs |
+| Login | Web page inside the app, animated, no database status |
+
+**Used until the client says otherwise**
+
+| Topic | For now |
+|---|---|
+| Fewer good pieces than planned | Allowed |
+| More good pieces than planned | Not allowed |
+| Who may complete, cancel and write off | Administrator and Production Staff |
+| Who edits recipes and users | An administrator, directly in the database |
+| Computers | One |
+| Deadline, shop name, logo | Not set. The app shows "Bakeshop" until given |
+
+## 8. Not in this version
+
+Recipe editing screen, user management screen, costing, purchasing, sales, printed reports. Each needs its own agreement first.
+
+## 9. Risks
+
+| Risk | What we do |
+|---|---|
+| XAMPP may have an older database than the one tested | Phase 1 runs the full check on this computer before anything is built on it |
+| WebView2 is missing on an old Windows 10 computer | The app says so and gives the installer; included in the install steps |
+| Sample recipes are not the shop's recipes | Client's own data is loaded in Phase 9 and checked by them |
+| Another team edits stock directly | Everyone uses the stock procedures; `v_stock_mismatch` shows any that did not |
+| Data loss | Daily backup, restored once as a test |
