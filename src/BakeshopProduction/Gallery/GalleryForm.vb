@@ -28,6 +28,7 @@ Public Class GalleryForm
         MinimumSize = New Size(900, 600)
         ClientSize = New Size(1366, 768)
         StartPosition = FormStartPosition.CenterScreen
+        WindowState = FormWindowState.Maximized
         KeyPreview = True
 
         _stack.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))

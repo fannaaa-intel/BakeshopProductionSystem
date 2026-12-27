@@ -29,11 +29,11 @@ Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `
 - Never drop or reset a database without asking me first.
 
 ## Not yet proven on this computer
-- The `WebPageView` example in `ARCHITECTURE.md` section 9 was only checked for syntax. Prove it in Phase 3.
 - The controls at a real 125% or 150% display setting. In Phase 2 this was only imitated inside a test program.
 
 ## Commands
 - Build: `dotnet build src/BakeshopProduction.sln` (SDK-style project targeting `net48`)
+- Control gallery: `src\BakeshopProduction\bin\Debug\net48\BakeshopProduction.exe --gallery`
 - Database shell: `C:\xampp\mysql\bin\mysql.exe -u root bakeshop_db`
 - Test the database: `powershell -ExecutionPolicy Bypass -File database\run_tests.ps1`
 - Check stock: `SELECT * FROM v_stock_mismatch;` must return no rows

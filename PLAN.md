@@ -17,15 +17,15 @@
 | 0 | Client decisions | **Done.** Theme: Blueberry |
 | 1 | Database upgrade | **Done** |
 | 2 | Foundation | **Done** |
-| 3 | Web login | **Next** |
-| 4 | Main window and dashboard | Waiting |
+| 3 | Web login | **Done** |
+| 4 | Main window and dashboard | **Next** |
 | 5 | Bill of materials | Waiting |
 | 6 | Create and monitor | Waiting |
 | 7 | Record output | Waiting |
 | 8 | Complete and check stock | Waiting |
 | 9 | Test, harden, hand over | Waiting |
 
-**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app has its foundation: theme, shared controls, database access and error log (`src/`). No real pages yet.
+**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app has its foundation: theme, shared controls, database access and error log (`src/`), and the web login. The main window is still empty.
 
 ## 2. Requirements
 
@@ -96,13 +96,13 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 ### Phase 3: Web login
 *Design: DESIGN.md section 5.*
 
-- [ ] Login page in HTML, CSS and JavaScript, shown inside the app with WebView2
-- [ ] Animated baking tray that reacts to the user
-- [ ] Greeting by time of day, live clock
-- [ ] Show or hide password, Caps Lock notice, remember username
-- [ ] Working, wrong password, locked and welcome states
-- [ ] Lock after 5 wrong tries, with a live countdown
-- [ ] No database or connection status anywhere on the page
+- [x] Login page in HTML, CSS and JavaScript, shown inside the app with WebView2
+- [x] Animated bread pattern that reacts to the user, with a quote (replaces the baking tray)
+- [x] Greeting by time of day, live clock
+- [x] Show or hide password, Caps Lock notice, remember username
+- [x] Working, wrong password, locked and welcome states
+- [x] Lock after 5 wrong tries, with a live countdown
+- [x] No database or connection status anywhere on the page
 
 **Demo:** sign in as each sample user. Try a wrong password 5 times. Unplug the internet: the page still works.
 

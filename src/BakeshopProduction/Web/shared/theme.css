@@ -1,0 +1,37 @@
+/* The Blueberry theme for the web pages. Same values as Theme.vb and DESIGN.md section 2.
+   No other web file holds a colour. */
+:root {
+  --side: #252C55;
+  --side-text: #C9CEE6;
+  --side-on: #3A4480;
+  --side-on-text: #FFFFFF;
+  --mark: #9DB0FF;
+  --accent: #3B4DAE;
+  --accent-hover: #303F91;
+  --accent-pressed: #283580;
+  --on-accent: #FFFFFF;
+  --accent-text: #34459C;
+  --back: #F3F4FA;
+  --surface: #FFFFFF;
+  --line: #D6D9E8;
+  --input-line: #9AA3AC;
+  --head: #E9EBF6;
+  --selected: #DFE3F7;
+  --text: #20233A;
+  --muted: #585D78;
+  --disabled-text: #8B9097;
+  --expiring-back: #FFF0C9;
+  --expiring-text: #7A4E12;
+  --bad-back: #FDF3F2;
+  --bad-text: #B3261E;
+  --good-text: #1D6B38;
+
+  /* Bread: only for the pattern on the login */
+  --crust: #F2AE49;
+  --crust-light: #FFD893;
+
+  --font: "Segoe UI", sans-serif;
+  --size-body: 14px;
+  --size-small: 13px;
+  --radius: 6px;
+}

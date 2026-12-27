@@ -1,15 +1,18 @@
+Imports System.Linq
 Imports System.Windows.Forms
 
 Public Module Program
     <STAThread>
-    Public Sub Main()
+    Public Sub Main(args As String())
         Application.EnableVisualStyles()
         Application.SetCompatibleTextRenderingDefault(False)
         AppErrors.CatchEverything()
 #If DEBUG Then
-        Application.Run(New GalleryForm())
-#Else
-        MessageBox.Show("This version has no screens yet.", Application.ProductName)
+        If args.Contains("--gallery") Then
+            Application.Run(New GalleryForm())
+            Return
+        End If
 #End If
+        Application.Run(New AppSession())
     End Sub
 End Module

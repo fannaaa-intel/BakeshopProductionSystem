@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Bakeshop": {
+      "commandName": "Project"
+    },
+    "Control gallery": {
+      "commandName": "Project",
+      "commandLineArgs": "--gallery"
+    }
+  }
+}

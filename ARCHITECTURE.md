@@ -48,9 +48,10 @@ BakeshopProductionSystem/
       Controls/        AppButton, AppGrid, AppPanel, AppProgressBar, StatusPill, StatusSteps, Toast, WebPageView
       Web/             shared/theme.css, login/, dashboard/
       Images/          Product photos
-      Forms/           LoginForm, MainForm, RecordOutputDialog, CompleteDialog, CancelDialog, WriteOffDialog
+      AppSession.vb    Which window is open: login or main
+      Forms/           AppForm (maximized base), LoginForm, MainForm, WebPageProblemDialog, RecordOutputDialog, CompleteDialog, CancelDialog, WriteOffDialog
       Pages/           DashboardPage, ProductionsPage, NewProductionPage, BomPage, StockMovementsPage, StockPage
-      Services/        AuthService, DashboardService, ProductionService, BomService, StockService, AppErrors, AppLog, AppSettings, Display
+      Services/        AuthService, DashboardService, ProductionService, BomService, StockService, AppErrors, AppLog, AppSettings, UserSettings, Display
       Data/            Database, BusinessException, UserRepository, ProductionRepository, BomRepository, StockRepository
       Models/          Plain classes, one per view
       Gallery/         Control gallery, only in test (Debug) builds
@@ -260,86 +261,21 @@ In a page: `Await` the service, set `Working = True` on the button while waiting
 
 ## 9. Web pages in the app
 
-One control, `WebPageView`, hosts both pages. This is its core:
+One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real WebView2; the real code is `Controls/WebPageView.vb`.
 
-```vbnet
-Imports System
-Imports System.IO
-Imports System.Threading.Tasks
-Imports System.Windows.Forms
-Imports Microsoft.Web.WebView2.Core
-Imports Microsoft.Web.WebView2.WinForms
-
-''' <summary>Shows one local web page and passes JSON messages both ways.</summary>
-Public Class WebPageView
-    Inherits UserControl
-
-    Private Const HostName As String = "bakeshop.example"
-    Private ReadOnly _browser As New WebView2 With {.Dock = DockStyle.Fill}
-
-    ''' <summary>A JSON message from the page.</summary>
-    Public Event MessageReceived(json As String)
-
-    Public Sub New()
-        Controls.Add(_browser)
-    End Sub
-
-    Public Async Function OpenAsync(page As String) As Task
-        Dim userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bakeshop", "WebView2")
-        Dim webFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Web")
-
-        ' Throws WebView2RuntimeNotFoundException if the runtime is not installed.
-        Dim environmentInfo = Await CoreWebView2Environment.CreateAsync(Nothing, userData)
-        Await _browser.EnsureCoreWebView2Async(environmentInfo)
-
-        With _browser.CoreWebView2
-            .Settings.AreDefaultContextMenusEnabled = False
-            .Settings.AreDevToolsEnabled = False
-            .Settings.AreBrowserAcceleratorKeysEnabled = False
-            .Settings.IsStatusBarEnabled = False
-            .Settings.IsZoomControlEnabled = False
-            .Settings.IsPasswordAutosaveEnabled = False
-            .Settings.IsGeneralAutofillEnabled = False
-            .SetVirtualHostNameToFolderMapping(HostName, webFolder, CoreWebView2HostResourceAccessKind.Deny)
-        End With
-
-        AddHandler _browser.CoreWebView2.NavigationStarting, Sub(s, e) e.Cancel = Not IsOwnPage(e.Uri)
-        AddHandler _browser.CoreWebView2.NewWindowRequested, Sub(s, e) e.Handled = True
-        AddHandler _browser.CoreWebView2.WebMessageReceived,
-            Sub(s, e)
-                If IsOwnPage(e.Source) Then RaiseEvent MessageReceived(e.WebMessageAsJson)
-            End Sub
-
-        _browser.CoreWebView2.Navigate($"https://{HostName}/{page}")
-    End Function
-
-    Public Sub Send(json As String)
-        _browser.CoreWebView2.PostWebMessageAsJson(json)
-    End Sub
-
-    Private Shared Function IsOwnPage(address As String) As Boolean
-        Dim uri As Uri = Nothing
-        Return Uri.TryCreate(address, UriKind.Absolute, uri) AndAlso uri.Scheme = "https" AndAlso uri.Host = HostName
-    End Function
-End Class
-```
-
-Copy the pages next to the program by adding this to the project file:
-
-```xml
-<ItemGroup>
-  <None Update="Web\**" CopyToOutputDirectory="PreserveNewest" />
-</ItemGroup>
-```
+- `OpenAsync("login/index.html")` opens a page from the `Web` folder, under the made-up address `https://bakeshop.example`. Any other address, new window or permission is refused.
+- The browser stays hidden until the page sends `ready`. Then call `Reveal`. This avoids a white flash.
+- `Send` passes a JSON message to the page. `MessageReceived` brings one back.
+- The browser keeps its own files in `%LocalAppData%\Bakeshop\WebView2`.
 
 **Messages**
 
 | From | Message | When |
 |---|---|---|
 | Page | `{ "type": "ready" }` | The page has loaded |
-| App | `{ "type": "init", "username": "maria" }` | Answer to ready. Username only if remembered |
+| App | `{ "type": "init", "username": "maria", "capsLock": false }` | Answer to ready. Username empty if not remembered |
 | Page | `{ "type": "login", "username": "", "password": "", "remember": true }` | Sign in pressed |
-| App | `{ "type": "loginResult", "ok": true, "name": "Maria" }` | Signed in |
+| App | `{ "type": "loginResult", "ok": true, "name": "Maria Santos" }` | Signed in |
 | App | `{ "type": "loginResult", "ok": false, "reason": "wrong" }` | Reasons: `wrong`, `locked` with `secondsLeft`, `error` |
 | Page | `{ "type": "loginDone" }` | The welcome animation ended; open the main window |
 | App | `{ "type": "dashboard", "data": { } }` | On open and on every refresh |
@@ -358,6 +294,9 @@ Copy the pages next to the program by adding this to the project file:
 - Look up the user by username with a parameter, check `is_active`, then `BCrypt.Net.BCrypt.Verify(password, hash)`.
 - Wrong username and wrong password show the same message and take about the same time.
 - Check the lock before checking the password. Record every try with `sp_record_login`.
+- Five wrong tries in a row within 24 hours lock the username for 15 minutes, counted from the fifth. Tries during the lock are recorded, but do not make it longer. A correct sign-in starts the count again. Unknown usernames lock too, so nobody can find out which ones exist.
+- The time of the lock comes from the database clock.
+- "Remember my username" saves only the username, in `%LocalAppData%\Bakeshop\settings.json`.
 - The app signs in to MySQL as `bakeshop_app`. That login can read and call procedures. It cannot change a table directly.
 - Never join user input into SQL text. Always use parameters.
 - Do not commit real passwords. Keep `App.config` with real values out of Git.

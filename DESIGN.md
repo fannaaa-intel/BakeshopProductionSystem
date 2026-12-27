@@ -10,7 +10,7 @@
 2. **Show stock before it changes.** Nobody completes a production without seeing before, deduct and after.
 3. **Say what is wrong and what to do.** "Cocoa powder is short" and not "Error".
 4. **Same place, every screen.** Menu left, title top, main button top right.
-5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change. Nothing blinks or loops for decoration, except the calm baking tray on the login.
+5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change. Nothing blinks or loops for decoration, except the pattern on the login.
 6. **Real data only.** No sample numbers or names in the code.
 
 ## 2. Blueberry colours
@@ -43,6 +43,8 @@
 
 The same values go in `Theme.vb` and in `Web/shared/theme.css`. No other file holds a colour.
 
+Two bread colours are only for the login pattern, and live only in `theme.css`: Crust `#F2AE49` and CrustLight `#FFD893`.
+
 **Meaning**
 
 | Meaning | Background | Text |
@@ -74,6 +76,7 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 | Part | Size |
 |---|---|
 | Smallest supported screen | 1366 x 768 |
+| Main windows | Open maximized, with the taskbar visible |
 | Side menu | 216 px wide |
 | Top bar | 56 px high |
 | Menu item | 44 px high |
@@ -122,19 +125,20 @@ Viewers see no buttons that change data.
 
 A web page inside the app. It must feel alive and be the first sign that this is a modern system.
 
-**Layout:** the left 55% is deep blueberry (`Side`) with the baking tray. The right side is `Surface` with the form in the middle, 360 px wide.
+**Layout:** two columns. The left 55% is deep blueberry (`Side`) with the pattern and the quote. The right side is `Surface`: name, date and time on top, the form in the middle, 336 px wide. Boxes and button are 44 px high here, with a person, a lock and an eye icon.
 
-**The baking tray:** a tray of bread rolls seen from above. This is the one place where warm bread colours appear.
+**The pattern:** five by five squares of simple flat shapes taken from bread: bun, loaf, Spanish bread, wheat leaf, seeds, swirl. Mostly blueberry tones, with a few in crust gold. The quote takes the place of eight squares: "Good bread starts with a good plan." Only the last word changes, every 5 seconds: plan, count, team, morning.
 
-| When | The tray |
+| When | The pattern |
 |---|---|
-| Page opens | Rolls appear, then rise and settle in a slow wave, like dough proofing |
-| Mouse moves over it | Rolls near the pointer puff up a little |
-| Username filled in | The tray starts to warm |
-| Password filled in | It warms more. It must not react to each letter, because that would show the password length |
-| Signing in | A soft oven glow moves across |
-| Wrong password | The tray cools back to dough |
-| Signed in | Every roll turns golden, then the main window opens (about 1 second) |
+| Page opens | The squares appear in a wave from the top left |
+| Nothing happens | Now and then one shape makes a quarter turn. When the word changes, a wave runs through all of them |
+| Mouse moves over it | The shape under the pointer turns |
+| Username filled in | One wave |
+| Password filled in | One wave. It must not react to each letter, because that would show the password length |
+| Signing in | Waves, one after the other |
+| Locked | The shapes go dim |
+| Signed in | The left column opens over the form with "Welcome, Maria Santos", then the main window opens (about 1 second) |
 
 **The form**
 
@@ -147,13 +151,13 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Remember my username | Saves the username only, never the password |
 | Sign in button | Shows it is working and cannot be clicked twice. Enter does the same |
 | Wrong details | "The username or password is not correct." Same text for both. A short shake |
-| Locked | "Too many tries. Try again in 14:32", counting down. The button is off until it ends |
-| Success | "Welcome, Maria" with the tray turning golden |
+| Locked | "Too many tries. Try again in 14:32", counting down. The button is off until it ends. The lock is for that username only |
+| Success | "Welcome, Maria Santos". The full name, because a first name alone is wrong for names like "System Administrator" |
 | Cannot sign in for another reason | "Cannot sign in right now. Ask your administrator." |
 
 **Must not appear:** database status, "connected" or "online" labels, server names, or technical errors.
 
-**Rules:** no internet needed, so no web fonts or outside files. Works by keyboard. If Windows is set to reduce motion, show the tray still. Smooth at 60 frames a second on an ordinary computer: animate only position, scale and opacity.
+**Rules:** no internet needed, so no web fonts or outside files. Works by keyboard. If Windows is set to reduce motion, nothing moves and the quote stays the same. Smooth at 60 frames a second on an ordinary computer: animate only position, scale and opacity.
 
 ## 6. Dashboard and added elements
 

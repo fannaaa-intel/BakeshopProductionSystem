@@ -15,7 +15,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- NU1900 = no internet to look up known problems. The build still works offline -->
     <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>Bakeshop Production Management System</Product>
   </PropertyGroup>
 
@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <None Update="Images\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Web\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The control gallery is for test builds only -->
