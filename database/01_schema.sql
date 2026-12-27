@@ -4,6 +4,10 @@
 -- Target: MariaDB 10.4+ (the "MySQL" inside XAMPP)
 -- Safe to import once. It never drops anything.
 -- ============================================================
+SET NAMES utf8mb4;  -- same text settings from phpMyAdmin or the command line
+-- Refuse bad values instead of silently changing them (XAMPP has this off)
+SET SESSION sql_mode = 'STRICT_ALL_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION';
+
 CREATE DATABASE IF NOT EXISTS bakeshop_db
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bakeshop_db;
@@ -28,6 +32,16 @@ CREATE TABLE users (
   CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles (role_id)
 ) ENGINE=InnoDB;
 
+-- One row per sign-in try. The app locks a username after 5 failures in a
+-- row. The username is kept as typed, so it may not exist in users.
+CREATE TABLE login_attempts (
+  attempt_id      BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username        VARCHAR(40) NOT NULL,
+  was_successful  TINYINT(1)  NOT NULL,
+  attempted_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_attempts_user_time (username, attempted_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE units (
   unit_id         TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   unit_code       VARCHAR(10) NOT NULL,
@@ -38,26 +52,35 @@ CREATE TABLE units (
 ) ENGINE=InnoDB;
 
 CREATE TABLE items (
-  item_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  item_code      VARCHAR(20)  NOT NULL,
-  item_name      VARCHAR(100) NOT NULL,
-  item_type      ENUM('RAW','FINISHED') NOT NULL,
-  unit_id        TINYINT UNSIGNED NOT NULL,
-  reorder_level  DECIMAL(14,4) NOT NULL DEFAULT 0,
-  is_active      TINYINT(1) NOT NULL DEFAULT 1,
+  item_id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  item_code        VARCHAR(20)  NOT NULL,
+  item_name        VARCHAR(100) NOT NULL,
+  item_type        ENUM('RAW','FINISHED') NOT NULL,
+  unit_id          TINYINT UNSIGNED NOT NULL,
+  reorder_level    DECIMAL(14,4) NOT NULL DEFAULT 0,
+  shelf_life_days  SMALLINT UNSIGNED NULL COMMENT 'Days from baking to expiry. Required for finished products',
+  image_file       VARCHAR(100) NULL COMMENT 'File name in the app Images folder',
+  is_active        TINYINT(1) NOT NULL DEFAULT 1,
   UNIQUE KEY uq_items_code (item_code),
   KEY ix_items_type (item_type, is_active),
   CONSTRAINT fk_items_unit FOREIGN KEY (unit_id) REFERENCES units (unit_id),
-  CONSTRAINT ck_items_reorder CHECK (reorder_level >= 0)
+  CONSTRAINT ck_items_reorder CHECK (reorder_level >= 0),
+  CONSTRAINT ck_items_shelf_life CHECK (item_type = 'RAW' OR shelf_life_days IS NOT NULL)
 ) ENGINE=InnoDB;
 
--- Current balance, one row per item. Maintained ONLY by the trigger on
--- stock_movements. Kept so a row can be locked during production.
-CREATE TABLE item_stock (
-  item_id      INT UNSIGNED PRIMARY KEY,
-  qty_on_hand  DECIMAL(14,4) NOT NULL DEFAULT 0,
-  CONSTRAINT fk_stock_item FOREIGN KEY (item_id) REFERENCES items (item_id),
-  CONSTRAINT ck_stock_not_negative CHECK (qty_on_hand >= 0)
+-- One row is one delivery or one bake of an item, with its own expiry date.
+-- An item's stock is the sum of its lots. qty_on_hand is maintained ONLY by
+-- the trigger on stock_movements. Kept so a row can be locked during production.
+CREATE TABLE stock_lots (
+  lot_id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  item_id        INT UNSIGNED NOT NULL,
+  received_date  DATE NOT NULL,
+  expiry_date    DATE NULL COMMENT 'NULL = does not expire. Still usable on the date itself',
+  qty_on_hand    DECIMAL(14,4) NOT NULL DEFAULT 0,
+  KEY ix_lots_item_expiry (item_id, expiry_date),
+  CONSTRAINT fk_lots_item FOREIGN KEY (item_id) REFERENCES items (item_id),
+  CONSTRAINT ck_lots_not_negative CHECK (qty_on_hand >= 0),
+  CONSTRAINT ck_lots_dates CHECK (expiry_date IS NULL OR expiry_date >= received_date)
 ) ENGINE=InnoDB;
 
 CREATE TABLE movement_types (
@@ -149,20 +172,22 @@ CREATE TABLE production_outputs (
 ) ENGINE=InnoDB;
 
 -- Shared ledger: every stock change by any module is one row here.
+-- The item is not stored here: it is known through lot_id.
 CREATE TABLE stock_movements (
   movement_id       BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  item_id           INT UNSIGNED NOT NULL,
+  lot_id            INT UNSIGNED NOT NULL,
   movement_type_id  TINYINT UNSIGNED NOT NULL,
   quantity          DECIMAL(14,4) NOT NULL COMMENT 'Always positive; the type gives the direction',
   production_id     INT UNSIGNED NULL,
   moved_by          INT UNSIGNED NOT NULL,
   moved_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   remarks           VARCHAR(255) NULL,
-  -- Stops the same production from deducting or adding an item twice
-  UNIQUE KEY uq_movement_once (production_id, item_id, movement_type_id),
-  KEY ix_movements_item_date (item_id, moved_at),
+  -- One production touches a lot once. What stops a production from completing
+  -- twice is uq_history_once on production_status_history.
+  UNIQUE KEY uq_movement_once (production_id, lot_id, movement_type_id),
+  KEY ix_movements_lot_date (lot_id, moved_at),
   KEY ix_movements_date (moved_at),
-  CONSTRAINT fk_movements_item  FOREIGN KEY (item_id)          REFERENCES items (item_id),
+  CONSTRAINT fk_movements_lot   FOREIGN KEY (lot_id)           REFERENCES stock_lots (lot_id),
   CONSTRAINT fk_movements_type  FOREIGN KEY (movement_type_id) REFERENCES movement_types (movement_type_id),
   CONSTRAINT fk_movements_order FOREIGN KEY (production_id)    REFERENCES production_orders (production_id),
   CONSTRAINT fk_movements_user  FOREIGN KEY (moved_by)         REFERENCES users (user_id),

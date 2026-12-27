@@ -15,8 +15,8 @@
 | Phase | Name | State |
 |---|---|---|
 | 0 | Client decisions | **Done.** Theme: Blueberry |
-| 1 | Database upgrade | **Next** |
-| 2 | Foundation | Waiting |
+| 1 | Database upgrade | **Done** |
+| 2 | Foundation | **Next** |
 | 3 | Web login | Waiting |
 | 4 | Main window and dashboard | Waiting |
 | 5 | Bill of materials | Waiting |
@@ -25,7 +25,7 @@
 | 8 | Complete and check stock | Waiting |
 | 9 | Test, harden, hand over | Waiting |
 
-**Already in the folder:** a working first version of the database (`database/`, before expiry tracking) and a clickable reference for the main screens (`design/prototype.html`). No application code yet.
+**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). No application code yet.
 
 ## 2. Requirements
 
@@ -68,19 +68,19 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 - [x] Main questions answered (section 7)
 
 ### Phase 1: Database upgrade
-*Build notes: ARCHITECTURE.md section 5.*
+*Build notes: ARCHITECTURE.md sections 4 to 6.*
 
-- [ ] Stock is kept by lot, each with an expiry date
-- [ ] Completing uses the lot that expires first and skips expired lots
-- [ ] Finished goods get an expiry date from the product's shelf life
-- [ ] Expired or spoiled stock can be written off
-- [ ] Sign-in attempts are recorded, for the lock after 5 wrong tries
-- [ ] Researched sample data: 6 to 8 real bakery products, their materials and batch recipes
-- [ ] One free-to-use photo per product, with source and licence in `database/SOURCES.md`
-- [ ] `05_check.sql` extended for expiry, and every row says PASS
-- [ ] Section 5 below filled in with the new sample numbers
+- [x] Stock is kept by lot, each with an expiry date
+- [x] Completing uses the lot that expires first and skips expired lots
+- [x] Finished goods get an expiry date from the product's shelf life
+- [x] Expired or spoiled stock can be written off
+- [x] Sign-in attempts are recorded, for the lock after 5 wrong tries
+- [x] Researched sample data: 6 to 8 real bakery products, their materials and batch recipes
+- [x] One free-to-use photo per product, with source and licence in `database/SOURCES.md`
+- [x] `05_check.sql` extended for expiry, and every row says PASS
+- [x] Section 5 below filled in with the new sample numbers
 
-**Demo:** the check result, all PASS, in phpMyAdmin.
+**Demo:** the check result, all PASS, in phpMyAdmin: database `bakeshop_test`, table `check_results`.
 
 ### Phase 2: Foundation
 - [ ] Solution builds with no errors or warnings
@@ -168,15 +168,32 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 ## 5. Sample numbers for the demos
 
-Phase 1 fills this in from the new sample data. Later phases test against it.
+From the sample data in `database/03_seed.sql`, right after a fresh import. Quantities are the same on any day. Dates count from the day of import.
 
 | # | Sample | Expected result |
 |---|---|---|
-| D1 | A product and how many pieces can be made | |
-| D2 | A product and quantity where one material is short | |
-| D3 | An in-progress production with room for more output | |
-| D4 | An in-progress production ready to complete: each material before and after, product before and after | |
-| D5 | A lot that is already expired, and one that expires within 7 days | |
+| D1 | Bill of materials for Pandesal | One batch makes 120. With the available stock: **1,104 pieces**. Breadcrumbs run out first |
+| D2 | Mamon, 240 pieces (PRD-000010, planned) | 5 batches. Cake flour is short: needs 3.000 kg, available 2.500 kg, **short 0.500**. Start is refused: "Not enough materials: Cake flour (need 3, available 2.5 kg)". The most that can be made is 200 |
+| D3 | Ensaymada, PRD-000009, in progress | 60 of 144 good, 0 rejected. Room for 84 more. Recording output does not change stock |
+| D4 | Pandesal, PRD-000008, in progress, ready to complete | 468 good and 12 rejected of 480 planned. See the table below |
+| D5 | Lots | Expired: LOT-000009 Fresh milk 0.990 L, LOT-000020 Pandesal 20 pc, LOT-000022 Spanish bread 6 pc, all since yesterday. Expiring within 7 days: LOT-000025 Fresh milk 40.000 L (4 days left), LOT-000006 Butter 0.817 kg (5 days left) |
+
+**D4: completing PRD-000008.** Materials are for all 480 pieces made. On hand includes expired stock.
+
+| Item | On hand before | Change | On hand after | Lot used |
+|---|---|---|---|---|
+| All-purpose flour, kg | 66.740 | -10.400 | 56.340 | LOT-000023 |
+| White sugar, kg | 10.273 | -1.400 | 8.873 | LOT-000003 |
+| Butter, kg | 5.817 | -0.300 | 5.517 | LOT-000006, expires first |
+| Vegetable oil, kg | 4.125 | -0.500 | 3.625 | LOT-000008 |
+| Fresh milk, L | 40.990 | -5.920 | 35.070 | LOT-000025. The expired LOT-000009 is skipped |
+| Egg, pc | 215 | -40 | 175 | LOT-000026 |
+| Dry yeast, kg | 1.013 | -0.140 | 0.873 | LOT-000013 |
+| Salt, kg | 4.630 | -0.080 | 4.550 | LOT-000014 |
+| Breadcrumbs, kg | 3.696 | -1.120 | 2.576 | LOT-000018 |
+| **Pandesal, pc** | 74 | **+468** | 542 | New lot, expires 3 days after completing |
+
+To see one material taken from two lots, open the movements of PRD-000005: flour 10.300 kg from LOT-000001 and 0.100 kg from LOT-000023.
 
 ## 6. Acceptance tests
 

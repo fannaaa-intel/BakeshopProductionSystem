@@ -13,7 +13,7 @@ flowchart TD
   RP -->|"CALL"| SP["Stored procedures"]
   VW --> TB["Tables"]
   SP --> TB
-  TB --> TR["Triggers keep item_stock correct"]
+  TB --> TR["Triggers keep stock_lots correct"]
 ```
 
 **Why the stock rules sit in the database:** they hold no matter who writes. That covers another module, a second computer, or someone in phpMyAdmin.
@@ -38,7 +38,7 @@ Check the server with `SELECT VERSION();`. If it is below 10.4, update XAMPP fir
 BakeshopProductionSystem/
   CLAUDE.md            Rules for Claude Code
   PLAN.md  DESIGN.md  ARCHITECTURE.md  PROMPTS.md
-  database/            01 to 05, import in order
+  database/            01 to 04, import in order. 05 and run_tests.ps1 are for testing. SOURCES.md
   design/              Blueberry prototype and pictures
   src/
     BakeshopProduction.sln
@@ -62,15 +62,15 @@ BakeshopProductionSystem/
 | Services | Check input and role, call the repository | Touch controls |
 | Data | Run SQL with parameters, return models | Decide rules |
 
-## 4. Database today
+## 4. Database
 
-This is version 1, in `database/`. It works and was tested on MariaDB 10.11. Phase 1 upgrades it as described in section 5, then updates this section to match.
+In `database/`, tested on XAMPP's MariaDB 10.4.32.
 
 ```mermaid
 erDiagram
   roles ||--o{ users : has
   units ||--o{ items : measures
-  items ||--|| item_stock : "balance of"
+  items ||--o{ stock_lots : "kept in"
   items ||--o{ boms : "made by"
   boms ||--|{ bom_items : lists
   items ||--o{ bom_items : "used in"
@@ -82,7 +82,7 @@ erDiagram
   production_orders ||--o{ production_outputs : counts
   users ||--o{ production_outputs : "recorded by"
   production_orders ||--o{ stock_movements : causes
-  items ||--o{ stock_movements : moves
+  stock_lots ||--o{ stock_movements : moves
   movement_types ||--o{ stock_movements : classifies
   users ||--o{ stock_movements : "moved by"
 ```
@@ -90,11 +90,12 @@ erDiagram
 | Table | One row is | Owner |
 |---|---|---|
 | `roles`, `users` | A role; a person who signs in | Shared |
+| `login_attempts` | One sign-in try: username as typed, right or wrong, time | Shared |
 | `units` | A unit and its allowed decimals | Shared |
-| `items` | A raw material or a finished product | Shared |
-| `item_stock` | The current balance of one item | Shared |
+| `items` | A raw material or a finished product, with its shelf life and photo file | Shared |
+| `stock_lots` | One delivery or one bake of an item, with its expiry date and what is left | Shared |
 | `movement_types` | A reason stock moves, in or out | Shared |
-| `stock_movements` | One stock change. Never edited or deleted | Shared |
+| `stock_movements` | One stock change of one lot. Never edited or deleted | Shared |
 | `boms` | One version of a product's recipe, with its batch yield | Production |
 | `bom_items` | One material in a recipe, per batch | Production |
 | `production_statuses` | Planned, In progress, Completed, Cancelled | Production |
@@ -110,96 +111,73 @@ The design is in third normal form (3NF): each fact is stored once, in the table
 |---|---|
 | 1NF | One value per column. Materials are rows in `bom_items`, not `material1`, `material2` |
 | 2NF | In `bom_items`, the quantity depends on both the recipe and the material. The material's name and unit stay in `items` |
-| 3NF | An order does not store its product (it comes from the BOM), its totals (from outputs) or its dates (from history). `PRD-000006` is built from the ID |
+| 3NF | An order does not store its product (it comes from the BOM), its totals (from outputs) or its dates (from history). A movement does not store its item (it comes from the lot). `PRD-000006` and `LOT-000006` are built from the ID |
 
 **Two exceptions, on purpose**
 
 | Stored value | Could be worked out from | Why it is kept | What keeps it correct |
 |---|---|---|---|
-| `item_stock.qty_on_hand` | Sum of `stock_movements` | A row must exist to lock, so two people cannot use the same flour | Changed only by a trigger; `v_stock_mismatch` must be empty |
+| `stock_lots.qty_on_hand` | Sum of `stock_movements` | A row must exist to lock, so two people cannot use the same flour | Changed only by a trigger; `v_stock_mismatch` must be empty |
 | `production_orders.status_id` | Latest history row | Fast filtering, and a row to lock | Changed only by the stored procedures |
 
 `boms.active_product_id` is a generated column. It lets the database allow only one active recipe per product.
 
-## 5. Database upgrade (Phase 1)
+An item's stock is the sum of its lots. There is no stored total per item.
 
-Edit the existing scripts. There is no live data yet, so no migration script is needed.
+`login_attempts.username` has no link to `users` on purpose: it keeps what was typed, even if no such user exists.
+
+## 5. Stock by lot, sign-in tries and sample data
 
 ### Expiry by lot
 
-A lot is one delivery or one bake of an item, with its own expiry date.
+A lot is one delivery or one bake of an item, with its own expiry date. No date means it does not expire.
 
-| Change | Detail |
-|---|---|
-| `items` | Add `shelf_life_days` (days from baking to expiry; required for finished products) and `image_file` |
-| New `stock_lots` | `lot_id`, `item_id`, `received_date`, `expiry_date` (NULL = does not expire), `qty_on_hand` with CHECK not below zero |
-| `item_stock` | Remove. An item's stock is the sum of its lots |
-| `stock_movements` | Replace `item_id` with `lot_id`. The item is known through the lot, which keeps 3NF |
-| Trigger on `stock_movements` | Updates `stock_lots.qty_on_hand` instead of `item_stock` |
+| # | Rule | Enforced by |
+|---|---|---|
+| E1 | Use the lot that expires first. Lots with no expiry date go last | `sp_complete_production` |
+| E2 | A lot is expired when `expiry_date` is before today. It can still be used on the date itself | Views and procedures |
+| E3 | Available = unexpired stock minus materials set aside. Never below zero | `v_item_stock`, `sp_start_production` |
+| E4 | When completing, a lot counts as usable if it was not expired on the day the production started, so work past midnight is not blocked | `sp_complete_production` |
+| E5 | Finished goods lot: expiry = completion date + `shelf_life_days` | `sp_complete_production` |
+| E6 | "Expiring soon" = within 7 days for materials, within 1 day for finished products | `v_stock_lots` |
+| E7 | One material may come from several lots, giving several movement rows | `sp_complete_production` |
+| E8 | Stock that is already expired cannot be received. Finished goods received with no date get one from their shelf life | `sp_receive_stock` |
+| E9 | Spoiled or expired stock can be written off even if a production has set it aside. A reason is required | `sp_write_off_stock` |
 
-`stock_lots.qty_on_hand` takes the place of `item_stock` as the stored balance: it exists so a row can be locked, only the trigger changes it, and `v_stock_mismatch` checks it.
+**Keep in mind when changing the procedures**
 
-**Rules**
-
-| # | Rule |
-|---|---|
-| E1 | Use the lot that expires first. Lots with no expiry date go last |
-| E2 | A lot is expired when `expiry_date` is before today. It can still be used on the date itself |
-| E3 | Available = unexpired stock minus materials set aside. Never below zero |
-| E4 | When completing, a lot counts as usable if it was not expired on the day the production started, so work past midnight is not blocked |
-| E5 | Finished goods lot: expiry = completion date + `shelf_life_days` |
-| E6 | "Expiring soon" = within 7 days for materials, within 1 day for finished products |
-| E7 | One material may come from several lots, giving several movement rows |
-
-**New and changed procedures**
-
-| Procedure | Does |
-|---|---|
-| `sp_receive_stock` | Creates a lot and its movement. For opening stock, purchases and adjustments in. Used by sample data and by other modules |
-| `sp_write_off_stock` | Takes a quantity out of one lot as spoiled or expired. Reason required |
-| `sp_complete_production` | Uses lots by rules E1, E4, E7 and creates the finished goods lot |
-| `sp_start_production` | Checks availability by rule E3 |
-
-**New view:** `v_stock_lots` with lot number, item, on hand, expiry date, days left and state (OK, Expiring soon, Expired). Add lot and expiry to `v_stock_movements`.
-
-**Watch out for**
-
-1. MySQL refuses `INSERT INTO stock_movements SELECT ... FROM stock_lots`, because the trigger updates `stock_lots` (error 1442). Choose the lots into a temporary table first, then insert from that.
+1. `INSERT INTO stock_movements SELECT ... FROM stock_lots` is refused (error 1442), because the trigger updates `stock_lots`. `sp_complete_production` chooses the lots into a temporary table first.
 2. Lock the lots with `SELECT ... FOR UPDATE` before any normal read in the transaction. A normal read first would fix an old view of the stock.
-3. The unique key that blocked double deduction must now include the lot, so it no longer proves a production ran once. `uq_history_once` on `production_status_history` does. Keep it.
-4. Window functions work in MariaDB 10.4 and make the "expires first" split simple: compare a running total of the lots with the quantity needed.
-5. Keep `fn_material_needed` as the only formula.
+3. Start and complete lock the lots in the same order (`STRAIGHT_JOIN`, by material), to avoid deadlocks.
+4. `uq_history_once` on `production_status_history` proves that a production completed only once. The unique key on `stock_movements` includes the lot, so it does not prove that. Keep both.
+5. `fn_material_needed` is the only formula for materials.
+6. Every script starts with `SET NAMES utf8mb4` and a strict `sql_mode`. Procedures remember both. Without them, a procedure can fail when the script is imported from the command line, and MariaDB can cut values that are too long without a warning.
 
 ### Sign-in protection
 
-| Change | Detail |
-|---|---|
-| New `login_attempts` | Username typed, success or not, time |
-| New `sp_record_login` | Adds one row. The app login cannot write to tables directly |
-| Rule | 5 failures in a row within 15 minutes lock that username until 15 minutes after the last one. A success clears it |
+`login_attempts` gets one row for each try, through `sp_record_login`. The app login cannot write to tables directly.
+
+Rule for Phase 3: 5 failures in a row within 15 minutes lock that username until 15 minutes after the last one. A success clears it.
 
 ### Sample data
 
-- 6 to 8 products a Philippine neighbourhood bakery really sells, such as pandesal, ensaymada, Spanish bread, pan de coco and mamon.
-- Recipes per batch, based on published recipes and scaled to bakery size. Write quantities only, never copied instructions.
-- Shelf life from food-safety or baking sources.
-- One photo per product, only public domain or Creative Commons, about 600 px, saved in `src/BakeshopProduction/Images/`.
-- `database/SOURCES.md` lists the source of every recipe, shelf life and photo, with photographer and licence.
-- Dates are relative to the day of import, so there is always something in progress, something expiring soon and something expired.
-- Enough variety to fill every row of PLAN.md section 5.
+- Six products: pandesal, ensaymada, Spanish bread, pan de coco, monay and mamon. Recipes, shelf life and photos are listed with their sources in `database/SOURCES.md`.
+- Photos are 600 x 600 px in `src/BakeshopProduction/Images/`. `items.image_file` holds the file name.
+- Dates count from the day of import, so there is always something in progress, expiring soon and expired. Import again to freshen them.
+- "Sold" movements are written directly by the seed, because there is no sales module yet.
 
 ## 6. Rules
 
-Rules in version 1. Phase 1 adds E1 to E7 above.
+Production rules. The rules for lots and expiry, E1 to E9, are in section 5.
 
 | # | Rule | Enforced by |
 |---|---|---|
 | B1 | Completing deducts, adds and closes together, or does nothing | Transaction in `sp_complete_production` |
-| B2 | A production is completed once | Row lock, status check, unique key on `stock_movements` |
-| B3 | Stock never goes below zero | CHECK on `item_stock` |
+| B2 | A production is completed once | Row lock, status check, unique key `uq_history_once` |
+| B3 | Stock never goes below zero | CHECK on `stock_lots` |
 | B4 | Material needed = pieces x per batch / batch yield, rounded up to the unit | `fn_material_needed` |
 | B5 | Good and rejected pieces both use materials; only good pieces go to stock | `sp_complete_production` |
-| B6 | Available = on hand minus materials set aside for productions in progress | `v_item_stock` |
+| B6 | Available = unexpired stock minus materials set aside for productions in progress | `v_item_stock` |
 | B7 | A production starts only if enough is available | `sp_start_production` |
 | B8 | Good pieces cannot be more than planned | `sp_record_output` |
 | B9 | A production with recorded pieces cannot be cancelled | `sp_cancel_production` |
@@ -225,9 +203,9 @@ stateDiagram-v2
 |---|---|
 | `v_production_orders` | Productions list and details |
 | `v_bom_details` | Bill of materials, New production |
-| `v_item_stock` | Complete production, stock checks |
+| `v_item_stock` | Complete production, stock checks. On hand includes expired stock, shown in `qty_expired` |
 | `v_stock_movements` | Stock movements |
-| `v_stock_lots` (Phase 1) | Stock and expiry, Dashboard |
+| `v_stock_lots` | Stock and expiry, Dashboard. Lots with nothing left are hidden. `state_code`: `OK`, `EXPIRING_SOON`, `EXPIRED` |
 | `v_stock_mismatch` | Testing |
 
 **Write**
@@ -239,8 +217,9 @@ stateDiagram-v2
 | `sp_record_output` | production_id, good_qty, rejected_qty, user_id |
 | `sp_complete_production` | production_id, user_id |
 | `sp_cancel_production` | production_id, reason, user_id |
-| `sp_write_off_stock` (Phase 1) | lot_id, quantity, reason, user_id |
-| `sp_record_login` (Phase 1) | username, success |
+| `sp_write_off_stock` | lot_id, quantity, reason, user_id |
+| `sp_receive_stock` | item_id, type_code (`OPENING`, `PURCHASE_IN`, `ADJUST_IN`), quantity, expiry_date, remarks, user_id, OUT lot_id |
+| `sp_record_login` | username, success (1 or 0) |
 
 - Each procedure has its own transaction. Do not call one inside another transaction.
 - For the live preview, call `fn_material_needed(per_batch, yield, pieces, decimals)`. Do not repeat the formula in VB.
@@ -442,7 +421,13 @@ Roles are checked in the service, not only by hiding buttons. The database does 
 
 ## 11. Set up, reset, back up
 
-**Set up:** start MySQL in XAMPP, open phpMyAdmin, choose Import, and run `01_schema.sql` to `04_app_user.sql` in order. On a test computer, also run `05_check.sql`.
+**Set up:** start MySQL in XAMPP, open phpMyAdmin, choose Import, and run `01_schema.sql` to `04_app_user.sql` in order.
+
+**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production at the same moment. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`.
+
+```text
+powershell -ExecutionPolicy Bypass -File database\run_tests.ps1
+```
 
 **Connection string**
 
@@ -466,7 +451,7 @@ C:\xampp\mysql\bin\mysqldump.exe -u root --routines --triggers bakeshop_db > bac
 
 The other modules belong to other teams. This project only prepares the connection.
 
-- Other modules never write to stock tables. After Phase 1 they call `sp_receive_stock` to add stock. Stock going out also needs a procedure, agreed with that team when it is needed.
+- Other modules never write to stock tables. They call `sp_receive_stock` to add stock. Stock going out also needs a procedure, agreed with that team when it is needed.
 - They may read any view.
 - Until they connect, stock comes in through the sample data.
 - Agree on the shared tables in section 4 before anyone makes their own copy.

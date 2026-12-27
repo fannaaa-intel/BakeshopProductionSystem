@@ -1,8 +1,12 @@
 -- ============================================================
 -- Bakeshop Production Management System: SAMPLE DATA
--- Replace products, ingredients and recipes with the client's own
--- before going live. All sample users have the password: Demo@123
+-- Real Philippine bakery products. Sources of every recipe, shelf life and
+-- photo: database/SOURCES.md. Replace them with the client's own before going
+-- live. All sample users have the password: Demo@123
+-- Dates are relative to the day of import. Import again to freshen them.
 -- ============================================================
+SET NAMES utf8mb4;  -- same text settings from phpMyAdmin or the command line
+SET SESSION sql_mode = 'STRICT_ALL_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION';
 USE bakeshop_db;
 
 INSERT INTO roles (role_id, role_name) VALUES (1,'Administrator'), (2,'Production Staff'), (3,'Viewer');
@@ -17,110 +21,196 @@ INSERT INTO units (unit_id, unit_code, unit_name, decimal_places) VALUES
   (1,'pc','Piece',0), (2,'kg','Kilogram',3), (3,'L','Liter',3);
 
 INSERT INTO items (item_id, item_code, item_name, item_type, unit_id, reorder_level) VALUES
-  (1,'RM-001','Bread flour','RAW',2,25),
-  (2,'RM-002','White sugar','RAW',2,5),
-  (3,'RM-003','Butter','RAW',2,5),
-  (4,'RM-004','Fresh milk','RAW',3,8),
-  (5,'RM-005','Egg','RAW',1,60),
-  (6,'RM-006','Instant yeast','RAW',2,0.5),
-  (7,'RM-007','Salt','RAW',2,1),
-  (8,'RM-008','Cocoa powder','RAW',2,1),
-  (9,'FG-001','White loaf','FINISHED',1,10),
-  (10,'FG-002','Dinner roll','FINISHED',1,48),
-  (11,'FG-003','Cinnamon roll','FINISHED',1,24),
-  (12,'FG-004','Chocolate muffin','FINISHED',1,24);
+  (1, 'RM-001','All-purpose flour','RAW',2,25),
+  (2, 'RM-002','Cake flour','RAW',2,2),
+  (3, 'RM-003','White sugar','RAW',2,5),
+  (4, 'RM-004','Brown sugar','RAW',2,2),
+  (5, 'RM-005','Powdered sugar','RAW',2,0.5),
+  (6, 'RM-006','Butter','RAW',2,2),
+  (7, 'RM-007','Shortening','RAW',2,1),
+  (8, 'RM-008','Vegetable oil','RAW',2,1.5),
+  (9, 'RM-009','Fresh milk','RAW',3,10),
+  (10,'RM-010','Milk powder','RAW',2,0.3),
+  (11,'RM-011','Coconut milk','RAW',3,2),
+  (12,'RM-012','Egg','RAW',1,90),
+  (13,'RM-013','Dry yeast','RAW',2,0.3),
+  (14,'RM-014','Salt','RAW',2,0.5),
+  (15,'RM-015','Baking powder','RAW',2,0.1),
+  (16,'RM-016','Cream of tartar','RAW',2,0.05),
+  (17,'RM-017','Desiccated coconut','RAW',2,1),
+  (18,'RM-018','Breadcrumbs','RAW',2,1),
+  (19,'RM-019','Cheese','RAW',2,1);
+
+INSERT INTO items (item_id, item_code, item_name, item_type, unit_id, reorder_level, shelf_life_days, image_file) VALUES
+  (20,'FG-001','Pandesal','FINISHED',1,60,3,'pandesal.jpg'),
+  (21,'FG-002','Ensaymada','FINISHED',1,24,3,'ensaymada.jpg'),
+  (22,'FG-003','Spanish bread','FINISHED',1,24,2,'spanish-bread.jpg'),
+  (23,'FG-004','Pan de coco','FINISHED',1,24,2,'pan-de-coco.jpg'),
+  (24,'FG-005','Monay','FINISHED',1,24,3,'monay.jpg'),
+  (25,'FG-006','Mamon','FINISHED',1,24,2,'mamon.jpg');
 
 -- yield_qty = pieces made by one batch
-INSERT INTO boms (bom_id, product_id, version_no, yield_qty) VALUES (1,9,1,10),(2,10,1,48),(3,11,1,24),(4,12,1,24);
+INSERT INTO boms (bom_id, product_id, version_no, yield_qty) VALUES
+  (1,20,1,120),(2,21,1,48),(3,22,1,96),(4,23,1,48),(5,24,1,48),(6,25,1,48);
 INSERT INTO bom_items (bom_id, material_id, qty_per_batch) VALUES
-  (1,1,5),  (1,2,0.3), (1,3,0.25),(1,4,1.5),(1,6,0.05), (1,7,0.09),
-  (2,1,2),  (2,2,0.25),(2,3,0.3), (2,4,0.9),(2,5,4),(2,6,0.025),(2,7,0.03),
-  (3,1,1.2),(3,2,0.5), (3,3,0.35),(3,4,0.5),(3,5,3),(3,6,0.015),(3,7,0.015),
-  (4,1,0.9),(4,2,0.6), (4,3,0.3), (4,4,0.6),(4,5,6),(4,8,0.18);
+  -- Pandesal
+  (1,1,2.6), (1,3,0.35), (1,6,0.075),(1,8,0.125),(1,9,1.48), (1,12,10),(1,13,0.035),(1,14,0.02), (1,18,0.28),
+  -- Ensaymada
+  (2,1,1.26),(2,3,0.198),(2,5,0.17), (2,6,0.509),(2,7,0.276),(2,9,0.711),(2,12,9),(2,13,0.024),(2,14,0.014),(2,19,0.339),
+  -- Spanish bread
+  (3,1,2.19),(3,3,0.297),(3,4,0.639),(3,6,0.594),(3,9,1.422),(3,12,6),(3,13,0.027),(3,14,0.041),(3,18,0.672),
+  -- Pan de coco
+  (4,1,1.44),(4,3,0.297),(4,4,0.426),(4,9,0.948),(4,11,0.948),(4,12,8),(4,13,0.028),(4,14,0.024),(4,17,0.34),
+  -- Monay
+  (5,1,1.92),(5,3,0.198),(5,6,0.226),(5,9,0.77), (5,10,0.112),(5,12,8),(5,13,0.028),(5,14,0.024),
+  -- Mamon
+  (6,2,0.6), (6,3,0.528),(6,8,0.264),(6,9,0.316),(6,12,20),(6,14,0.006),(6,15,0.016),(6,16,0.006);
 
+-- ---------- History, counted back from today ----------------
 -- SET TIMESTAMP only gives the sample rows realistic dates.
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-22 16:00:00');
-INSERT INTO stock_movements (item_id, movement_type_id, quantity, moved_by, remarks) VALUES
-  (1,1,150,1,'First count'),(2,1,40,1,'First count'),(3,1,30,1,'First count'),(4,1,60,1,'First count'),
-  (5,1,300,1,'First count'),(6,1,3,1,'First count'),(7,1,8,1,'First count'),(8,1,2.5,1,'First count'),
-  (9,1,12,1,'First count'),(10,1,36,1,'First count'),(11,1,18,1,'First count'),(12,1,20,1,'First count');
+SET @today = CURDATE(), @now = UNIX_TIMESTAMP();
 
--- PRD-000001
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-22 16:20:00');
-CALL sp_create_production(9, 60, '2026-12-23', NULL, 2, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 04:35:00');
+-- Six days ago: first count
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 6 DAY + INTERVAL '16:00' HOUR_MINUTE);
+CALL sp_receive_stock(1, 'OPENING',25,   @today + INTERVAL 90 DAY, 'First count',1,@lot);
+CALL sp_receive_stock(2, 'OPENING',2.5,  @today + INTERVAL 75 DAY, 'First count',1,@lot);
+CALL sp_receive_stock(3, 'OPENING',15,   NULL,                     'First count',1,@lot);
+CALL sp_receive_stock(4, 'OPENING',6,    @today + INTERVAL 200 DAY,'First count',1,@lot);
+CALL sp_receive_stock(5, 'OPENING',2,    @today + INTERVAL 200 DAY,'First count',1,@lot);
+CALL sp_receive_stock(6, 'OPENING',4,    @today + INTERVAL 5 DAY,  'First count',1,@lot);
+CALL sp_receive_stock(7, 'OPENING',4,    @today + INTERVAL 150 DAY,'First count',1,@lot);
+CALL sp_receive_stock(8, 'OPENING',5,    @today + INTERVAL 180 DAY,'First count',1,@lot);
+CALL sp_receive_stock(9, 'OPENING',20,   @today - INTERVAL 1 DAY,  'First count',1,@lot);
+CALL sp_receive_stock(10,'OPENING',1,    @today + INTERVAL 120 DAY,'First count',1,@lot);
+CALL sp_receive_stock(11,'OPENING',6,    @today + INTERVAL 240 DAY,'First count',1,@lot);
+CALL sp_receive_stock(12,'OPENING',120,  @today + INTERVAL 8 DAY,  'First count',1,@eggs);
+CALL sp_receive_stock(13,'OPENING',1.5,  @today + INTERVAL 100 DAY,'First count',1,@lot);
+CALL sp_receive_stock(14,'OPENING',5,    NULL,                     'First count',1,@lot);
+CALL sp_receive_stock(15,'OPENING',0.5,  @today + INTERVAL 160 DAY,'First count',1,@lot);
+CALL sp_receive_stock(16,'OPENING',0.2,  @today + INTERVAL 300 DAY,'First count',1,@lot);
+CALL sp_receive_stock(17,'OPENING',3,    @today + INTERVAL 140 DAY,'First count',1,@lot);
+CALL sp_receive_stock(18,'OPENING',7,    @today + INTERVAL 45 DAY, 'First count',1,@lot);
+CALL sp_receive_stock(19,'OPENING',2.5,  @today + INTERVAL 12 DAY, 'First count',1,@lot);
+
+-- PRD-000001 Pandesal, completed four days ago
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 5 DAY + INTERVAL '15:20' HOUR_MINUTE);
+CALL sp_create_production(20, 360, @today - INTERVAL 4 DAY, NULL, 2, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '03:35' HOUR_MINUTE);
 CALL sp_start_production(@id, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 07:10:00');
-CALL sp_record_output(@id, 60, 0, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 07:18:00');
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '06:05' HOUR_MINUTE);
+CALL sp_record_output(@id, 360, 0, 2);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '06:12' HOUR_MINUTE);
 CALL sp_complete_production(@id, 2);
+SELECT lot_id INTO @pandesal1 FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000002
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-22 16:31:00');
-CALL sp_create_production(10, 240, '2026-12-23', NULL, 3, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 05:02:00');
+-- PRD-000002 Ensaymada, completed four days ago
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 5 DAY + INTERVAL '15:31' HOUR_MINUTE);
+CALL sp_create_production(21, 96, @today - INTERVAL 4 DAY, NULL, 3, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '05:02' HOUR_MINUTE);
 CALL sp_start_production(@id, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 07:45:00');
-CALL sp_record_output(@id, 144, 2, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 08:50:00');
-CALL sp_record_output(@id, 96, 2, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 08:58:00');
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '08:45' HOUR_MINUTE);
+CALL sp_record_output(@id, 47, 1, 3);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '09:50' HOUR_MINUTE);
+CALL sp_record_output(@id, 47, 1, 3);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '09:58' HOUR_MINUTE);
 CALL sp_complete_production(@id, 3);
+SELECT lot_id INTO @ensaymada FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000003
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 13:15:00');
-CALL sp_create_production(12, 96, '2026-12-24', NULL, 2, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-24 05:10:00');
+-- PRD-000003 Spanish bread, completed three days ago
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '13:15' HOUR_MINUTE);
+CALL sp_create_production(22, 192, @today - INTERVAL 3 DAY, NULL, 2, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '04:10' HOUR_MINUTE);
 CALL sp_start_production(@id, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-24 07:25:00');
-CALL sp_record_output(@id, 96, 0, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-24 07:31:00');
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '07:25' HOUR_MINUTE);
+CALL sp_record_output(@id, 192, 0, 2);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '07:31' HOUR_MINUTE);
 CALL sp_complete_production(@id, 2);
+SELECT lot_id INTO @spanish FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000004
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 13:28:00');
-CALL sp_create_production(11, 72, '2026-12-24', NULL, 3, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-23 17:40:00');
+-- PRD-000004 Mamon, cancelled
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '13:28' HOUR_MINUTE);
+CALL sp_create_production(25, 96, @today - INTERVAL 3 DAY, NULL, 3, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 4 DAY + INTERVAL '17:40' HOUR_MINUTE);
 CALL sp_cancel_production(@id, 'Customer cancelled the order', 3);
 
--- PRD-000005
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-24 14:05:00');
-CALL sp_create_production(11, 120, '2026-12-26', NULL, 3, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-26 04:50:00');
+-- Three days ago: flour delivery, so the next pandesal uses two lots
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '14:00' HOUR_MINUTE);
+CALL sp_receive_stock(1,'PURCHASE_IN',75,@today + INTERVAL 120 DAY,NULL,1,@lot);
+
+-- PRD-000005 Pandesal, completed two days ago
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '14:05' HOUR_MINUTE);
+CALL sp_create_production(20, 480, @today - INTERVAL 2 DAY, NULL, 3, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '03:30' HOUR_MINUTE);
 CALL sp_start_production(@id, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-26 08:15:00');
-CALL sp_record_output(@id, 117, 3, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-26 08:24:00');
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '06:15' HOUR_MINUTE);
+CALL sp_record_output(@id, 474, 6, 3);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '06:24' HOUR_MINUTE);
 CALL sp_complete_production(@id, 3);
+SELECT lot_id INTO @pandesal2 FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000006
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-26 13:40:00');
-CALL sp_create_production(10, 240, '2026-12-27', 'Holiday catering', 2, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 04:42:00');
+-- Two days ago: delivery, and some cracked eggs
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '10:00' HOUR_MINUTE);
+CALL sp_receive_stock(9, 'PURCHASE_IN',40, @today + INTERVAL 4 DAY, NULL,1,@lot);
+CALL sp_receive_stock(12,'PURCHASE_IN',240,@today + INTERVAL 19 DAY,NULL,1,@lot);
+CALL sp_receive_stock(6, 'PURCHASE_IN',5,  @today + INTERVAL 40 DAY,NULL,1,@lot);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '10:20' HOUR_MINUTE);
+CALL sp_write_off_stock(@eggs, 5, 'Cracked in storage', 2);
+
+-- PRD-000006 Pan de coco, completed yesterday
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '13:40' HOUR_MINUTE);
+CALL sp_create_production(23, 144, @today - INTERVAL 1 DAY, NULL, 2, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '04:42' HOUR_MINUTE);
 CALL sp_start_production(@id, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 07:30:00');
-CALL sp_record_output(@id, 142, 2, 2);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 09:05:00');
-CALL sp_record_output(@id, 92, 4, 2);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '07:30' HOUR_MINUTE);
+CALL sp_record_output(@id, 141, 3, 2);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '07:38' HOUR_MINUTE);
+CALL sp_complete_production(@id, 2);
+SELECT lot_id INTO @coco FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000007
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-26 13:52:00');
-CALL sp_create_production(9, 50, '2026-12-27', NULL, 3, @id);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 05:15:00');
+-- PRD-000007 Monay, completed yesterday
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 2 DAY + INTERVAL '13:52' HOUR_MINUTE);
+CALL sp_create_production(24, 96, @today - INTERVAL 1 DAY, NULL, 3, @id);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '05:15' HOUR_MINUTE);
 CALL sp_start_production(@id, 3);
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 08:20:00');
-CALL sp_record_output(@id, 20, 0, 3);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '08:20' HOUR_MINUTE);
+CALL sp_record_output(@id, 96, 0, 3);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '08:26' HOUR_MINUTE);
+CALL sp_complete_production(@id, 3);
+SELECT lot_id INTO @monay FROM stock_movements WHERE production_id = @id AND movement_type_id = 3;
 
--- PRD-000008
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 10:05:00');
-CALL sp_create_production(12, 144, '2026-12-28', NULL, 2, @id);
+-- Sold. There is no sales module yet, so the sample writes these directly.
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 3 DAY + INTERVAL '18:00' HOUR_MINUTE);
+INSERT INTO stock_movements (lot_id, movement_type_id, quantity, moved_by, remarks) VALUES
+  (@pandesal1,7,340,1,'Counter sales'), (@ensaymada,7,94,1,'Counter sales');
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '18:00' HOUR_MINUTE);
+INSERT INTO stock_movements (lot_id, movement_type_id, quantity, moved_by, remarks) VALUES
+  (@spanish,7,186,1,'Counter sales'), (@pandesal2,7,420,1,'Counter sales'),
+  (@coco,7,100,1,'Counter sales'),    (@monay,7,60,1,'Counter sales');
 
--- PRD-000009
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 10:12:00');
-CALL sp_create_production(11, 96, '2026-12-28', NULL, 3, @id);
+-- Created yesterday for today
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '14:05' HOUR_MINUTE);
+CALL sp_create_production(20, 480, @today, NULL, 2, @today1);
+SET TIMESTAMP = UNIX_TIMESTAMP(@today - INTERVAL 1 DAY + INTERVAL '14:12' HOUR_MINUTE);
+CALL sp_create_production(21, 144, @today, 'Birthday order', 3, @today2);
 
--- PRD-000010
-SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-27 10:20:00');
-CALL sp_create_production(9, 80, '2026-12-29', 'New Year pre-orders', 2, @id);
+-- Today. LEAST keeps the times in the past if the import runs early in the day.
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '03:40' HOUR_MINUTE), @now - 3000);
+CALL sp_start_production(@today1, 2);              -- PRD-000008 Pandesal
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '05:10' HOUR_MINUTE), @now - 2400);
+CALL sp_start_production(@today2, 3);              -- PRD-000009 Ensaymada
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '06:20' HOUR_MINUTE), @now - 1800);
+CALL sp_record_output(@today1, 300, 4, 2);
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '07:35' HOUR_MINUTE), @now - 1200);
+CALL sp_record_output(@today1, 168, 8, 2);
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '08:40' HOUR_MINUTE), @now - 900);
+CALL sp_record_output(@today2, 60, 0, 3);
+
+-- PRD-000010 to 12, planned
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '09:05' HOUR_MINUTE), @now - 600);
+CALL sp_create_production(25, 240, @today + INTERVAL 1 DAY, NULL, 2, @id);
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '09:12' HOUR_MINUTE), @now - 500);
+CALL sp_create_production(23, 96, @today + INTERVAL 1 DAY, NULL, 3, @id);
+SET TIMESTAMP = LEAST(UNIX_TIMESTAMP(@today + INTERVAL '09:20' HOUR_MINUTE), @now - 400);
+CALL sp_create_production(24, 144, @today + INTERVAL 2 DAY, 'Office pre-order', 2, @id);
 
 SET TIMESTAMP = DEFAULT;

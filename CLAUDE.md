@@ -25,14 +25,14 @@ Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `
 
 ## Database rules
 - Change the scripts in `database/`, never only the live database.
-- After a change, reset the test database and run `05_check.sql`. Every row must say PASS.
+- After a change, run `database/run_tests.ps1`. It rebuilds `bakeshop_test` only and runs `05_check.sql`. Every row must say PASS.
 - Never drop or reset a database without asking me first.
 
 ## Not yet proven on this computer
-- The database scripts were tested on MariaDB 10.11, not on XAMPP's version.
 - The VB examples in `ARCHITECTURE.md` were only checked for syntax, not run with the real libraries.
 
 ## Commands
 - Build: `dotnet build src/BakeshopProduction.sln` (SDK-style project targeting `net48`)
 - Database shell: `C:\xampp\mysql\bin\mysql.exe -u root bakeshop_db`
+- Test the database: `powershell -ExecutionPolicy Bypass -File database\run_tests.ps1`
 - Check stock: `SELECT * FROM v_stock_mismatch;` must return no rows

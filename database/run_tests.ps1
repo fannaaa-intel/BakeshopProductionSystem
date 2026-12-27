@@ -1,0 +1,119 @@
+# ============================================================
+# Rebuilds the TEST database and runs every check.
+#   powershell -ExecutionPolicy Bypass -File database\run_tests.ps1
+# It deletes and rebuilds bakeshop_test only. It never touches bakeshop_db.
+# Results: printed here, and kept in bakeshop_test.check_results.
+# ============================================================
+param([string]$MySql = 'C:\xampp\mysql\bin\mysql.exe')
+$ErrorActionPreference = 'Stop'
+$testDb = 'bakeshop_test'
+$work = Join-Path ([IO.Path]::GetTempPath()) ('bakeshop_tests_' + $PID)
+New-Item -ItemType Directory -Path $work | Out-Null
+
+# Starts one mysql client with its own connection. Returns the running process.
+function Start-Sql([string]$name, [string]$sql, [string]$database = $testDb) {
+    $in = Join-Path $work "$name.sql"
+    [IO.File]::WriteAllText($in, $sql, (New-Object Text.UTF8Encoding $false))
+    $a = @('-u', 'root', '-N', '--connect-timeout=5', '--default-character-set=utf8mb4')
+    if ($database) { $a += $database }
+    $p = Start-Process $MySql -ArgumentList $a -RedirectStandardInput $in -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $work "$name.out") -RedirectStandardError (Join-Path $work "$name.err")
+    $null = $p.Handle   # keeps the exit code readable
+    $p
+}
+
+function Get-SqlResult($process, [string]$name) {
+    if (-not $process.WaitForExit(60000)) { $process.Kill(); throw "$name did not finish in 60 seconds." }
+    [pscustomobject]@{
+        Ok     = ($process.ExitCode -eq 0)
+        Output = ([IO.File]::ReadAllText((Join-Path $work "$name.out"))).Trim()
+        Error  = ([IO.File]::ReadAllText((Join-Path $work "$name.err"))).Trim()
+    }
+}
+
+function Invoke-Sql([string]$sql, [string]$database = $testDb) {
+    $script:n++
+    $r = Get-SqlResult (Start-Sql "step$script:n" $sql $database) "step$script:n"
+    if (-not $r.Ok) { throw $r.Error }
+    $r.Output
+}
+
+function Add-Result([string]$test, [bool]$ok) {
+    $null = Invoke-Sql "INSERT INTO check_results (test, result) VALUES ('$test', '$(if ($ok) { 'PASS' } else { 'FAIL' })');"
+}
+
+# Runs two calls at the same moment. A third connection holds the row that both
+# need. When both are really waiting for it, it lets go and they race.
+function Invoke-Race([string]$holdSql, [string]$callA, [string]$callB) {
+    $hold = Start-Sql 'hold' "START TRANSACTION; $holdSql SELECT SLEEP(3); ROLLBACK;"
+    $sleeping = "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE DB = '$testDb' AND INFO LIKE 'SELECT SLEEP(3)%';"
+    for ($i = 0; $i -lt 20 -and (Invoke-Sql $sleeping) -ne '1'; $i++) { Start-Sleep -Milliseconds 50 }
+    $a = Start-Sql 'raceA' $callA
+    $b = Start-Sql 'raceB' $callB
+    $waiting = '0'
+    # InnoDB refreshes INNODB_TRX only when it was not read for 0.1 second
+    for ($i = 0; $i -lt 12 -and $waiting -ne '2'; $i++) {
+        Start-Sleep -Milliseconds 150
+        $waiting = Invoke-Sql "SELECT COUNT(*) FROM information_schema.INNODB_TRX t JOIN information_schema.PROCESSLIST p ON p.ID = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.DB = '$testDb';"
+    }
+    $results = @((Get-SqlResult $a 'raceA'), (Get-SqlResult $b 'raceB'))
+    $null = Get-SqlResult $hold 'hold'
+    [pscustomobject]@{
+        BothWaited = ($waiting -eq '2')
+        Succeeded  = @($results | Where-Object { $_.Ok }).Count
+        Refused    = @($results | Where-Object { $_.Error -match '\(45000\)' }).Count
+        Errors     = ($results | ForEach-Object { $_.Error }) -join ' '
+    }
+}
+
+try {
+    if ($testDb -ne 'bakeshop_test') { throw 'This script may only rebuild bakeshop_test.' }
+
+    Write-Host 'Rebuilding bakeshop_test ...'
+    $null = Invoke-Sql 'DROP DATABASE IF EXISTS bakeshop_test;' ''
+    foreach ($file in '01_schema', '02_routines', '03_seed', '04_app_user') {
+        $sql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "$file.sql")).Replace('bakeshop_db', $testDb)
+        try { $null = Invoke-Sql $sql '' } catch { throw "$file.sql failed: $_" }
+    }
+    $null = Invoke-Sql ([IO.File]::ReadAllText((Join-Path $PSScriptRoot '05_check.sql'))) ''
+
+    Write-Host 'Testing two connections at the same moment ...'
+    # --- 1. Two people complete the same production ---
+    $id = Invoke-Sql @"
+CALL sp_create_production(911, 10, CURDATE(), 'Two connections', 1, @id); CALL sp_start_production(@id, 1);
+CALL sp_record_output(@id, 10, 0, 1); SELECT @id;
+"@
+    $before = Invoke-Sql "SELECT CONCAT(SUM(IF(item_id=901,qty_on_hand,0)),' ',SUM(IF(item_id=911,qty_on_hand,0))) FROM v_item_stock;"
+    $race = Invoke-Race "SELECT status_id FROM production_orders WHERE production_id = $id FOR UPDATE;" `
+        "CALL sp_complete_production($id, 1);" "CALL sp_complete_production($id, 2);"
+    $after = Invoke-Sql "SELECT CONCAT(SUM(IF(item_id=901,qty_on_hand,0)),' ',SUM(IF(item_id=911,qty_on_hand,0))) FROM v_item_stock;"
+    $b = $before.Split(' ') | ForEach-Object { [decimal]$_ }
+    $a = $after.Split(' ') | ForEach-Object { [decimal]$_ }
+    Add-Result 'Two connections complete the same production: both were waiting at once' $race.BothWaited
+    Add-Result 'Two connections complete the same production: one works, one is refused' ($race.Succeeded -eq 1 -and $race.Refused -eq 1)
+    Add-Result 'Two connections complete the same production: stock changed once' (($b[0] - $a[0]) -eq 2 -and ($a[1] - $b[1]) -eq 10)
+    if ($race.Refused -ne 1) { Write-Host $race.Errors }
+
+    # --- 2. Two productions start, with enough material for only one ---
+    $ids = (Invoke-Sql @"
+CALL sp_create_production(915, 10, CURDATE(), 'Two connections', 1, @a); CALL sp_create_production(916, 10, CURDATE(), 'Two connections', 1, @b);
+SELECT CONCAT(@a, ' ', @b);
+"@).Split(' ')
+    $race = Invoke-Race 'SELECT lot_id FROM stock_lots WHERE item_id = 906 FOR UPDATE;' `
+        "CALL sp_start_production($($ids[0]), 1);" "CALL sp_start_production($($ids[1]), 2);"
+    $started = Invoke-Sql "SELECT COUNT(*) FROM production_orders WHERE production_id IN ($($ids -join ',')) AND status_id = 2;"
+    Add-Result 'Two productions start, material for one: both were waiting at once' $race.BothWaited
+    Add-Result 'Two productions start, material for one: one works, one is refused' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and $started -eq '1')
+    if ($race.Refused -ne 1) { Write-Host $race.Errors }
+
+    Add-Result 'After all tests, stock still matches the movement history' ((Invoke-Sql 'SELECT COUNT(*) FROM v_stock_mismatch;') -eq '0')
+
+    $rows = (Invoke-Sql 'SELECT CONCAT(result, ''  '', test) FROM check_results ORDER BY no;') -split "`r?`n"
+    $rows | ForEach-Object { Write-Host $_ }
+    $failed = @($rows | Where-Object { $_ -notlike 'PASS*' }).Count
+    Write-Host ''
+    if ($failed -eq 0) { Write-Host "All $($rows.Count) checks PASS." } else { Write-Host "$failed of $($rows.Count) checks FAILED."; exit 1 }
+}
+finally {
+    Remove-Item -Recurse -Force $work
+}
