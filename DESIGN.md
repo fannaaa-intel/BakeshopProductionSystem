@@ -27,15 +27,19 @@
 | BarMuted | Role under the name | `#585D78` |
 | Accent | Main button, progress | `#3B4DAE` |
 | AccentHover | Main button, mouse over | `#303F91` |
+| AccentPressed | Main button, mouse down | `#283580` |
 | OnAccent | Text on main button | `#FFFFFF` |
 | AccentText | Selected filter text | `#34459C` |
 | Back | Page background | `#F3F4FA` |
 | Surface | Tables, panels | `#FFFFFF` |
 | Line | Borders | `#D6D9E8` |
+| InputLine | Border of a text box | `#9AA3AC` |
 | Head | Table header | `#E9EBF6` |
 | Selected | Selected row | `#DFE3F7` |
+| Track | Empty part of a progress bar, loading rows | `#DDE1E5` |
 | Text | Main text | `#20233A` |
 | Muted | Second-level text | `#585D78` |
+| DisabledText | Text on a disabled button | `#8B9097` |
 
 The same values go in `Theme.vb` and in `Web/shared/theme.css`. No other file holds a colour.
 
@@ -51,7 +55,7 @@ The same values go in `Theme.vb` and in `Web/shared/theme.css`. No other file ho
 | Short, deducted, error | `#FDF3F2` | `#B3261E` |
 | Enough, added | none | `#1D6B38` |
 
-Every text and background pair above has a contrast of at least 4.5 to 1. Colour never carries meaning alone: there is always a word, a plus or a minus.
+Every text and background pair above has a contrast of at least 4.5 to 1, except disabled text. Colour never carries meaning alone: there is always a word, a plus or a minus.
 
 There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date pickers stay light, so it would look unfinished.
 

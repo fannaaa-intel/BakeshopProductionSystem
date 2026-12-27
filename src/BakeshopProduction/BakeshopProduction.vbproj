@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <!-- 64-bit: WebView2 does not load in an "any CPU" build -->
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>BakeshopProduction</RootNamespace>
+    <StartupObject>BakeshopProduction.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- NU1900 = no internet to look up known problems. The build still works offline -->
+    <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
+    <Version>0.2.0</Version>
+    <Product>Bakeshop Production Management System</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Images\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The control gallery is for test builds only -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <Compile Remove="Gallery\**" />
+  </ItemGroup>
+
+</Project>

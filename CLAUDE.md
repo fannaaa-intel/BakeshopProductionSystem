@@ -29,7 +29,8 @@ Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `
 - Never drop or reset a database without asking me first.
 
 ## Not yet proven on this computer
-- The VB examples in `ARCHITECTURE.md` were only checked for syntax, not run with the real libraries.
+- The `WebPageView` example in `ARCHITECTURE.md` section 9 was only checked for syntax. Prove it in Phase 3.
+- The controls at a real 125% or 150% display setting. In Phase 2 this was only imitated inside a test program.
 
 ## Commands
 - Build: `dotnet build src/BakeshopProduction.sln` (SDK-style project targeting `net48`)

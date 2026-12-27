@@ -16,8 +16,8 @@
 |---|---|---|
 | 0 | Client decisions | **Done.** Theme: Blueberry |
 | 1 | Database upgrade | **Done** |
-| 2 | Foundation | **Next** |
-| 3 | Web login | Waiting |
+| 2 | Foundation | **Done** |
+| 3 | Web login | **Next** |
 | 4 | Main window and dashboard | Waiting |
 | 5 | Bill of materials | Waiting |
 | 6 | Create and monitor | Waiting |
@@ -25,7 +25,7 @@
 | 8 | Complete and check stock | Waiting |
 | 9 | Test, harden, hand over | Waiting |
 
-**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). No application code yet.
+**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app has its foundation: theme, shared controls, database access and error log (`src/`). No real pages yet.
 
 ## 2. Requirements
 
@@ -83,13 +83,13 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 **Demo:** the check result, all PASS, in phpMyAdmin: database `bakeshop_test`, table `check_results`.
 
 ### Phase 2: Foundation
-- [ ] Solution builds with no errors or warnings
-- [ ] Folders and layers as in ARCHITECTURE.md
-- [ ] App connects as `bakeshop_app` and calls one procedure
-- [ ] `Theme.vb` with the Blueberry colours
-- [ ] Shared controls: button, table, panel, status pill, progress bar, toast message, status steps
-- [ ] Error log and one place that turns errors into friendly messages
-- [ ] A hidden page that shows every control in every state (test builds only)
+- [x] Solution builds with no errors or warnings
+- [x] Folders and layers as in ARCHITECTURE.md
+- [x] App connects as `bakeshop_app` and calls one procedure
+- [x] `Theme.vb` with the Blueberry colours
+- [x] Shared controls: button, table, panel, status pill, progress bar, toast message, status steps
+- [x] Error log and one place that turns errors into friendly messages
+- [x] A hidden page that shows every control in every state (test builds only)
 
 **Demo:** the control page next to `design/prototype.html`. They match.
 

@@ -44,15 +44,16 @@ BakeshopProductionSystem/
     BakeshopProduction.sln
     BakeshopProduction/
       App.config       Connection string
-      Theme/           Theme.vb
-      Controls/        AppButton, AppGrid, AppPanel, StatusPill, StatusSteps, Toast, WebPageView
+      Theme/           Theme.vb (colours, fonts, sizes), Icons.vb, Draw.vb
+      Controls/        AppButton, AppGrid, AppPanel, AppProgressBar, StatusPill, StatusSteps, Toast, WebPageView
       Web/             shared/theme.css, login/, dashboard/
       Images/          Product photos
       Forms/           LoginForm, MainForm, RecordOutputDialog, CompleteDialog, CancelDialog, WriteOffDialog
       Pages/           DashboardPage, ProductionsPage, NewProductionPage, BomPage, StockMovementsPage, StockPage
-      Services/        AuthService, DashboardService, ProductionService, BomService, StockService
-      Data/            UserRepository, ProductionRepository, BomRepository, StockRepository
+      Services/        AuthService, DashboardService, ProductionService, BomService, StockService, AppErrors, AppLog, AppSettings, Display
+      Data/            Database, BusinessException, UserRepository, ProductionRepository, BomRepository, StockRepository
       Models/          Plain classes, one per view
+      Gallery/         Control gallery, only in test (Debug) builds
 ```
 
 | Layer | Does | Never does |
@@ -232,80 +233,30 @@ stateDiagram-v2
 | Error 1213 or 1205 (lock) | Tries once more, then asks the user to try again |
 | Cannot connect, or anything else | Writes details to a log file, shows the "Cannot save or load" message from DESIGN.md |
 
-## 8. Data access example
+## 8. Data access
 
-Follow this pattern in every repository. Turn on `Option Strict`.
+Proven in Phase 2 with the real libraries. The real code is the example: `Data/Database.vb` and `Data/ProductionRepository.vb`.
+
+- `Database.QueryAsync` reads a view and turns each row into a model.
+- `Database.CallAsync` runs one stored procedure and returns its OUT value.
+- Both open and close their own connection. If the database stops the call because two people locked the same stock (errors 1213 and 1205), they try once more. This is safe because each procedure is all or nothing.
+- An error with SQLSTATE 45000 becomes a `BusinessException`.
+
+A new repository looks like this:
 
 ```vbnet
-Imports System
-Imports System.Data
-Imports System.Threading.Tasks
-Imports MySqlConnector
-
-''' <summary>A rule was broken. The message is safe to show to the user.</summary>
-Public Class BusinessException
-    Inherits Exception
-    Public Sub New(message As String)
-        MyBase.New(message)
-    End Sub
-End Class
-
-Public Class ProductionRepository
-    Private ReadOnly _connectionString As String
-
-    Public Sub New(connectionString As String)
-        _connectionString = connectionString
-    End Sub
-
-    Public Function CreateAsync(productId As Integer, qty As Decimal, scheduled As Date,
-                                remarks As String, userId As Integer) As Task(Of Integer)
-        Return RunAsync("sp_create_production",
-            Sub(p)
-                p.AddWithValue("p_product_id", productId)
-                p.AddWithValue("p_planned_qty", qty)
-                p.AddWithValue("p_scheduled_date", scheduled.Date)
-                p.AddWithValue("p_remarks", remarks)
-                p.AddWithValue("p_user_id", userId)
-                p.Add(New MySqlParameter("p_production_id", MySqlDbType.Int32) With {.Direction = ParameterDirection.Output})
-            End Sub)
-    End Function
-
-    Public Function StartAsync(productionId As Integer, userId As Integer) As Task
-        Return RunAsync("sp_start_production",
-            Sub(p)
-                p.AddWithValue("p_production_id", productionId)
-                p.AddWithValue("p_user_id", userId)
-            End Sub)
-    End Function
-
-    Public Function CompleteAsync(productionId As Integer, userId As Integer) As Task
-        Return RunAsync("sp_complete_production",
-            Sub(p)
-                p.AddWithValue("p_production_id", productionId)
-                p.AddWithValue("p_user_id", userId)
-            End Sub)
-    End Function
-
-    ''' <summary>Runs one stored procedure. Returns the new id, or 0 if there is none.</summary>
-    Private Async Function RunAsync(procedureName As String, addParameters As Action(Of MySqlParameterCollection)) As Task(Of Integer)
-        Try
-            Using connection As New MySqlConnection(_connectionString)
-                Await connection.OpenAsync()
-                Using command As New MySqlCommand(procedureName, connection) With {.CommandType = CommandType.StoredProcedure}
-                    addParameters(command.Parameters)
-                    Await command.ExecuteNonQueryAsync()
-                    If Not command.Parameters.Contains("p_production_id") Then Return 0
-                    Return Convert.ToInt32(command.Parameters("p_production_id").Value)
-                End Using
-            End Using
-        Catch ex As MySqlException When ex.SqlState = "45000"
-            Throw New BusinessException(ex.Message)
-        End Try
-    End Function
-End Class
+Public Function StartAsync(productionId As Integer, userId As Integer) As Task
+    Return _database.CallAsync("sp_start_production",
+        Sub(p)
+            p.AddWithValue("p_production_id", productionId)
+            p.AddWithValue("p_user_id", userId)
+        End Sub)
+End Function
 ```
 
-In a page: `Await` the service, disable the button while waiting, and catch `BusinessException` to show its message.
+In a page: `Await` the service, set `Working = True` on the button while waiting, and pass any error to `AppErrors.Show`.
+
+**Errors and log.** `AppErrors` is the only place that decides what the user reads. A `BusinessException` is shown as it is. Everything else is written to the log, and the user reads "This did not work. Nothing was changed. Try again, or ask your administrator." The log is in `%LocalAppData%\Bakeshop\Logs`, one file a day, kept for 30 days. Passwords are removed before writing.
 
 ## 9. Web pages in the app
 
