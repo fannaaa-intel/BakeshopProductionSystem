@@ -18,14 +18,14 @@
 | 1 | Database upgrade | **Done** |
 | 2 | Foundation | **Done** |
 | 3 | Web login | **Done** |
-| 4 | Main window and dashboard | **Next** |
-| 5 | Bill of materials | Waiting |
-| 6 | Create and monitor | Waiting |
-| 7 | Record output | Waiting |
-| 8 | Complete and check stock | Waiting |
-| 9 | Test, harden, hand over | Waiting |
+| 4 | Main window and dashboard | **Done** |
+| 5 | Bill of materials | **Done** |
+| 6 | Create and monitor | **Done** |
+| 7 | Record output | **Done** |
+| 8 | Complete and check stock | **Done** |
+| 9 | Test, harden, hand over | **Built and tested.** Waits for: new passwords, the client's own data, client's signature |
 
-**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app has its foundation: theme, shared controls, database access and error log (`src/`), and the web login. The main window is still empty.
+**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of section 2.
 
 ## 2. Requirements
 
@@ -109,54 +109,54 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 ### Phase 4: Main window and dashboard
 *Design: DESIGN.md section 6.*
 
-- [ ] Main window: side menu with icons, top bar, user menu, page area
-- [ ] Pages open without flicker, menu matches the role
-- [ ] Dashboard with live data: today's bakes, four figures, last 7 days, materials to watch, latest activity
-- [ ] Clicking a dashboard item opens the right page
-- [ ] Automatic refresh, idle lock, toast messages
+- [x] Main window: side menu with icons, top bar, user menu, page area
+- [x] Pages open without flicker, menu matches the role
+- [x] Dashboard with live data: today's bakes, four figures, last 7 days, materials to watch, latest activity
+- [x] Clicking a dashboard item opens the right page
+- [x] Automatic refresh, idle lock, toast messages
 
 **Demo:** change a production in phpMyAdmin with a stored procedure. The dashboard shows it within 30 seconds.
 
 ### Phase 5: Bill of materials (R1)
-- [ ] Product list with photos and search
-- [ ] Recipe per batch, on hand, available, enough for
-- [ ] The line that says how many pieces can be made and what runs out first
+- [x] Product list with photos and search
+- [x] Recipe per batch, on hand, available, enough for
+- [x] The line that says how many pieces can be made and what runs out first
 
 **Demo:** sample D1 in section 5.
 
 ### Phase 6: Create and monitor (R2, R4)
-- [ ] Productions list with status filters, counts, search and progress
-- [ ] Details panel with status steps and history
-- [ ] New production with a material check that updates while typing
-- [ ] Start production
-- [ ] Cancel production, with a reason
+- [x] Productions list with status filters, counts, search and progress
+- [x] Details panel with status steps and history
+- [x] New production with a material check that updates while typing
+- [x] Start production
+- [x] Cancel production, with a reason
 
 **Demo:** sample D2. It saves as Planned, and Start is refused with the reason.
 
 ### Phase 7: Record output (R3)
-- [ ] Record output window for good and rejected pieces
-- [ ] Shows the new total before saving
-- [ ] List, details and dashboard update right away
+- [x] Record output window for good and rejected pieces
+- [x] Shows the new total before saving
+- [x] List, details and dashboard update right away
 
 **Demo:** sample D3. Stock has not changed.
 
 ### Phase 8: Complete and check stock (R5, R6, R7)
-- [ ] Complete production window: on hand, deduct, after
-- [ ] Completing updates stock once, even if two people click together
-- [ ] Stock movements with filters, search, lot and expiry date
-- [ ] Stock and expiry page: days left, expiring soon, expired
-- [ ] Write off expired or spoiled stock, with a reason
+- [x] Complete production window: on hand, deduct, after
+- [x] Completing updates stock once, even if two people click together
+- [x] Stock movements with filters, search, lot and expiry date
+- [x] Stock and expiry page: days left, expiring soon, expired
+- [x] Write off expired or spoiled stock, with a reason
 
 **Demo:** sample D4. Before and after numbers match section 5.
 
 ### Phase 9: Test, harden, hand over
-- [ ] Every test in section 6 run, with the result written down
-- [ ] Checked at 1366 x 768 and 1920 x 1080, at 100% and 125% scaling, and by keyboard only
+- [x] Every test in section 6 run, with the result written down
+- [x] Checked at 1366 x 768 and 1920 x 1080, at 100% and 125% scaling, and by keyboard only. On this computer: the real app at 1366 x 768, 100%. The other three were imitated in a test program
 - [ ] Sample passwords and the `bakeshop_app` password changed
-- [ ] Daily backup set up and restored once
-- [ ] Release build, with install steps in `INSTALL.md`
-- [ ] Short staff guide with screenshots in `USER_GUIDE.md`
-- [ ] Client's own products, recipes and opening stock loaded
+- [x] Backup script made, and one backup restored and compared. The daily task itself is switched on at the shop (`INSTALL.md` step 5)
+- [x] Release build, with install steps in `INSTALL.md`
+- [x] Short staff guide in `USER_GUIDE.md`. Its pictures are added with the shop's own data
+- [ ] Client's own products (form: `database/client_data_template.sql`), recipes and opening stock loaded
 - [ ] Client signs off
 
 ### A phase is finished when
@@ -199,26 +199,28 @@ To see one material taken from two lots, open the movements of PRD-000005: flour
 
 For the members assigned to test Production. Reset to fresh sample data first.
 
+The results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand.
+
 | # | Do this | Expect | Result |
 |---|---|---|---|
-| T1 | Open Bill of materials, pick each product | Correct materials, quantities and batch size | |
-| T2 | Create a production for one batch | Listed as Planned, shows 1 batch | |
-| T3 | Enter 0, then 1.5, as the quantity | Both refused with a clear message | |
-| T4 | Start a production with too little of one material | Refused; names the material, needed and available | |
-| T5 | Start T2, record some good and 2 rejected | Totals update; stock unchanged | |
-| T6 | Record more good pieces than planned | Refused | |
-| T7 | Complete T2 | Materials for all pieces made are deducted; only good pieces are added | |
-| T8 | Complete T2 again from a second open window | Refused; stock unchanged | |
-| T9 | Complete a production with no output | Refused | |
-| T10 | Cancel a planned production with no reason, then with one | Refused, then Cancelled with the reason shown | |
-| T11 | Compare Stock movements with T7 | Every material out and the product in, with lots | |
-| T12 | Two lots of one material, different expiry dates, then complete | The lot that expires first is used first | |
-| T13 | Start a production when only expired stock is left | Refused | |
-| T14 | Write off an expired lot | Stock drops, movement shows who and why | |
-| T15 | Sign in as viewer | Can look, cannot change anything | |
-| T16 | 5 wrong passwords | Locked, countdown shown; a correct password is refused until it ends | |
-| T17 | Leave the app for 15 minutes | Locks and asks to sign in again | |
-| T18 | Stop MySQL, then sign in, then try from an open page | Friendly message, no crash, nothing half-saved | |
+| T1 | Open Bill of materials, pick each product | Correct materials, quantities and batch size | Passed. All 53 lines of the 6 recipes match the database |
+| T2 | Create a production for one batch | Listed as Planned, shows 1 batch | Passed |
+| T3 | Enter 0, then 1.5, as the quantity | Both refused with a clear message | Passed |
+| T4 | Start a production with too little of one material | Refused; names the material, needed and available | Passed |
+| T5 | Start T2, record some good and 2 rejected | Totals update; stock unchanged | Passed |
+| T6 | Record more good pieces than planned | Refused | Passed |
+| T7 | Complete T2 | Materials for all pieces made are deducted; only good pieces are added | Passed. Every quantity in the window equals the change in stock |
+| T8 | Complete T2 again from a second open window | Refused; stock unchanged | Passed with two open windows, and with four connections at the same moment: one completes |
+| T9 | Complete a production with no output | Refused | Passed. The app hides the button; the database refuses it too |
+| T10 | Cancel a planned production with no reason, then with one | Refused, then Cancelled with the reason shown | Passed |
+| T11 | Compare Stock movements with T7 | Every material out and the product in, with lots | Passed |
+| T12 | Two lots of one material, different expiry dates, then complete | The lot that expires first is used first | Passed |
+| T13 | Start a production when only expired stock is left | Refused | Passed |
+| T14 | Write off an expired lot | Stock drops, movement shows who and why | Passed |
+| T15 | Sign in as viewer | Can look, cannot change anything | Passed on the screens, and by calling every change directly |
+| T16 | 5 wrong passwords | Locked, countdown shown; a correct password is refused until it ends | Passed |
+| T17 | Leave the app for 15 minutes | Locks and asks to sign in again | Passed with the time set to 6 seconds. The full 15 minutes is still to be waited once |
+| T18 | Stop MySQL, then sign in, then try from an open page | Friendly message, no crash, nothing half-saved | Passed on a separate test server, stopped in the middle of completing: nothing half-saved, and the open app went on by itself after the restart |
 
 ## 7. Decisions
 
