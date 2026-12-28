@@ -27,7 +27,7 @@
 | 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
 | 11 | Stock management and the client's products | **Done**, version 1.2.0. Waits for: the client's own recipes, shelf life and low-stock levels |
 | 12 | Logos of the shop and the system | **Done**, version 1.3.0 |
-| 13 | Automatic refresh with a sign, and a finer look | **Done**, version 1.4.3. Waits for: your look at it |
+| 13 | Automatic refresh with a sign, and a finer look | **Done**, version 1.4.4. Waits for: your look at it |
 
 **Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
@@ -233,6 +233,8 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 - [x] Sign-in page: one logo (BakeSync) instead of two, in a white floating card. Test T53, version 1.4.1
 - [x] New welcome after signing in: white, with initials, name, role, a bar and bread shapes. Test T54, version 1.4.2
 - [x] Dashboard: the bakes fill their card, lists fade out at the bottom. "Welcome back" only for the same person. Tests T55 and T56, version 1.4.3
+- [x] Columns of Orders, Production list, and Stock and expiry have the right width again. A recipe does not light up when it opens. Test T57, version 1.4.4
+- [x] The Word manual in `docs/` shows the new look: 21 new pictures and the text about the automatic refresh. Test T58
 - [ ] Look at it once at a real 125% display setting
 
 **Demo:** sign in and wait 30 seconds on any page without touching anything: the arrows turn and the time changes. Then click a header in Orders.
@@ -337,6 +339,8 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T54 | Sign in and watch the welcome. Look at it at 5 sizes, with a short and a very long name | White page, right name and role, nothing overlaps, then the app opens | Passed. The sign-in was real, on the test server, and took 2.1 seconds to the end of the welcome. Three of the sizes were imitated inside the page |
 | T55 | Dashboard with 1, 2 and 4 bakes, in 4 window sizes | Cards fill the room, nothing overlaps or is cut off, the page itself does not scroll | Passed. In a window of 1024 x 700 the list of bakes scrolls |
 | T56 | Sign in, lock, come back as the same person. Lock again, come back as somebody else, with animations off | "Welcome back" for the same person, "Welcome" for the other. The app opens each time | Passed on the test server. The lock was started by the test, without waiting 15 minutes. "Animations off" was imitated inside the page |
+| T57 | Measure the columns on 10 pages, twice, in 3 window sizes | Each column gets the share that its page asks for, or its smallest width | Passed, 60 of 60. Before the change the three pages failed |
+| T58 | Open the manual in Word, look at all 23 pages | New pictures, numbers match the steps, page numbers are right | Passed. Pictures are made with sample data on the test server |
 
 ## 7. Decisions
 
