@@ -25,6 +25,7 @@
 | 8 | Complete and check stock | **Done** |
 | 9 | Test, harden, hand over | **Built and tested.** Waits for: new passwords, the client's own data, client's signature |
 | 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
+| 11 | Stock management and the client's products | **Done**, version 1.2.0. Waits for: the client's own recipes, shelf life and low-stock levels |
 
 **Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
@@ -46,7 +47,9 @@
 | R12 | Reports | Reports | 10 | Production, product, order and inventory reports for any days, with a summary and a file for Excel |
 | R13 | Settings, for administrators | Users, Company information, System logs, Backup and restore | 10 | Users, shop name, records of who did what, and backups are handled inside the app |
 
-R9 to R13 come from the client's picture that their adviser approved, received on 28 December 2026. The features follow the picture. The theme stays Blueberry.
+| R14 | Stock management | Stock management | 11 | Staff put stock in, take it out with a reason, correct a wrong count, and see the history of one item, for products and ingredients on one page |
+
+R9 to R13 come from the client's picture that their adviser approved, received on 28 December 2026. The features follow the picture. The theme stays Blueberry. R14, the product names, the prices and the photos came from the client later on the same day.
 
 **The main rule:** completing a production deducts the materials, adds the finished goods and closes the record together. If any part fails, nothing changes.
 
@@ -188,6 +191,19 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 **Demo:** take an order for a product with too little stock, plan and complete its production, complete the order, and see the revenue on the dashboard.
 
+### Phase 11: Stock management and the client's products (R14)
+*Build notes: ARCHITECTURE.md sections 5, 7 and 11. Where the sample recipes come from: `database/SOURCES.md`.*
+
+- [x] 30 photos of the client cleaned and added: name, price and the one mark cut away or covered
+- [x] Database: `08_stock_management.sql` (stock out, correct count), `09_client_products.sql` (30 new products, 20 new ingredients), 20 new checks, all 111 PASS
+- [x] Page Stock management under Inventory: Stock in, Stock out, Correct count, History. Viewers only look
+- [x] Pan de coco has the client's photo and price. The other five sample products are out of use, not deleted
+- [x] Added to `bakeshop_db` after a backup, without a reset. `v_stock_mismatch` is empty
+- [x] Tests T35 to T41 run, T19 to T34 run again, version 1.2.0, Release build
+- [ ] Client's own recipes, pieces per batch, shelf life and low-stock levels. The ones in the database are samples
+
+**Demo:** put hotdogs and ketchup in stock, bake Hotdog Bun, take 2 spoiled pieces out, correct the count, and see it all in History.
+
 ### A phase is finished when
 1. Its boxes are ticked and its demo works on fresh sample data.
 2. The build has no errors or warnings.
@@ -197,7 +213,7 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 ## 5. Sample numbers for the demos
 
-From the sample data in `database/03_seed.sql`, right after a fresh import. The sample orders in `07_client_revision_seed.sql` do not change these numbers. Quantities are the same on any day. Dates count from the day of import.
+From the sample data in `database/03_seed.sql`, right after a fresh import. The sample orders in `07_client_revision_seed.sql` do not change these numbers. Do not import `6_client_products.sql` for these demos: it takes five of the sample products out of use. Quantities are the same on any day. Dates count from the day of import.
 
 | # | Sample | Expected result |
 |---|---|---|
@@ -226,9 +242,9 @@ To see one material taken from two lots, open the movements of PRD-000005: flour
 
 ## 6. Acceptance tests
 
-For the members assigned to test Production. Reset to fresh sample data first.
+For the members assigned to test Production. Reset to fresh sample data first. For T35 to T41 import `6_client_products.sql` too.
 
-T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
+T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. T35 to T41 are for version 1.2.0, also on that day, on a copy of the real data. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
@@ -266,6 +282,13 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T32 | Sign in as staff, then as viewer | No Settings. Staff cannot change products or ingredients. The viewer cannot change anything | Passed on the screens, and by calling every change directly: 18 refused for the viewer, the 7 for administrators refused for staff |
 | T33 | Take two orders with the keyboard only: Ctrl+N, Enter, Ctrl+Enter, Ctrl+S | Both are saved, the cursor goes back to the first box | Passed |
 | T34 | Scroll a table, a product list and an open drop-down with the wheel and by dragging the thumb | They scroll, the thin bar shows, the drop-down stays open | Passed |
+| T35 | Stock management: Stock out without a number, without a reason, with more than there is, then right | The first three refused, then the stock drops. What expires first goes first | Passed. The order of the lots: database check |
+| T36 | Correct count to more, then to less | The stock is the counted number. A reason is required | Passed. To less: database check |
+| T37 | Correct a count while somebody else changes the stock | Refused: count again | Passed (database check) |
+| T38 | Stock in for a product and then for an ingredient, without a date | The product gets the date of its shelf life; the ingredient does not expire | Passed. The first try found a mistake here (the product got the date of today). It is repaired |
+| T39 | Two people take out the last pieces at the same moment | One works, one is refused, nothing goes below zero | Passed (database check, two connections at the same moment) |
+| T40 | Sign in as viewer and open Stock management | Only History. Every change is refused | Passed on the screen, and by calling every change directly: 20 refused |
+| T41 | With the client's products: stock in, bake Hotdog Bun, sell 10 | The materials go out, 24 come in, 10 go out, 14 are left | Passed |
 
 ## 7. Decisions
 
@@ -289,8 +312,10 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 |---|---|
 | Fewer good pieces than planned | Allowed |
 | More good pieces than planned | Not allowed |
-| Who may complete, cancel, write off, take orders and receive stock | Administrator and Production Staff |
+| Who may complete, cancel, write off, take orders, receive stock, take stock out and correct a count | Administrator and Production Staff |
 | Who changes ingredients, products, prices and settings | An administrator, in the app |
+| Recipes, pieces per batch, shelf life and low-stock levels of the client's products | Samples that were looked up or estimated. The client had no answer yet |
+| Egg pie | Two products, whole and slice, each with its own stock. Cutting a whole pie: take 1 whole out, put 8 slices in |
 | Who edits recipes | An administrator, directly in the database |
 | Computers | One |
 | Deadline, logo | Not set |
@@ -308,7 +333,7 @@ A new product has no recipe, so it cannot be produced until an administrator add
 |---|---|
 | XAMPP may have an older database than the one tested | Phase 1 runs the full check on this computer before anything is built on it |
 | WebView2 is missing on an old Windows 10 computer | The app says so and gives the installer; included in the install steps |
-| Sample recipes are not the shop's recipes | Client's own data is loaded in Phase 9 and checked by them |
+| Sample recipes are not the shop's recipes | The client gives their own before the shop bakes with the system. Until then material figures are only examples |
 | Another team edits stock directly | Everyone uses the stock procedures; `v_stock_mismatch` shows any that did not |
 | Data loss | Daily backup, restored once as a test |
 | A restore replaces newer data | The app saves the data of now in a new backup first |

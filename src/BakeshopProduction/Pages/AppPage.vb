@@ -23,6 +23,7 @@ Public Enum PageName
     Productions
     NewProduction
     Orders
+    StockManagement
     Ingredients
     Stock
     Movements

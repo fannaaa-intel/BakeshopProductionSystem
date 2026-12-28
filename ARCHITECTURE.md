@@ -161,11 +161,13 @@ A lot is one delivery or one bake of an item, with its own expiry date. No date 
 | E6 | "Expiring soon" = within 7 days for materials, within 1 day for finished products | `v_stock_lots` |
 | E7 | One material may come from several lots, giving several movement rows | `sp_complete_production` |
 | E8 | Stock that is already expired cannot be received. Finished goods received with no date get one from their shelf life | `sp_receive_stock` |
-| E9 | Spoiled or expired stock can be written off even if a production has set it aside. A reason is required | `sp_write_off_stock` |
+| E9 | Spoiled or expired stock can be written off even if a production has set it aside. A reason is required | `sp_write_off_stock`, `sp_stock_out` |
+| E10 | Stock out by item takes the lot that expires first, expired lots before all others | `sp_stock_out` |
+| E11 | A corrected count: less goes out like E10, more is added to the good lot that expires first. A new lot is never made, because its date would be a guess. A count that is older than the last change is refused | `sp_correct_count` |
 
 **Keep in mind when changing the procedures**
 
-1. `INSERT INTO stock_movements SELECT ... FROM stock_lots` is refused (error 1442), because the trigger updates `stock_lots`. `sp_complete_production` chooses the lots into a temporary table first.
+1. `INSERT INTO stock_movements SELECT ... FROM stock_lots` is refused (error 1442), because the trigger updates `stock_lots`. `sp_complete_production`, `sp_complete_order`, `sp_stock_out` and `sp_correct_count` choose the lots into a temporary table first.
 2. Lock the lots with `SELECT ... FOR UPDATE` before any normal read in the transaction. A normal read first would fix an old view of the stock.
 3. Start and complete lock the lots in the same order (`STRAIGHT_JOIN`, by material), to avoid deadlocks.
 4. `uq_history_once` on `production_status_history` proves that a production completed only once. The unique key on `stock_movements` includes the lot, so it does not prove that. Keep both.
@@ -262,7 +264,9 @@ stateDiagram-v2
 | `sp_complete_production` | production_id, user_id |
 | `sp_cancel_production` | production_id, reason, user_id |
 | `sp_write_off_stock` | lot_id, quantity, reason, user_id |
-| `sp_receive_stock` | item_id, type_code (`OPENING`, `PURCHASE_IN`, `ADJUST_IN`), quantity, expiry_date, remarks, user_id, OUT lot_id |
+| `sp_stock_out` | item_id, quantity, reason, user_id |
+| `sp_correct_count` | item_id, seen (the stock on the screen while counting), counted, reason, user_id |
+| `sp_receive_stock` | item_id, type_code (`OPENING`, `PURCHASE_IN` for ingredients, `ADJUST_IN` for products), quantity, expiry_date, remarks, user_id, OUT lot_id |
 | `sp_record_login` | username, success (1 or 0) |
 | `sp_create_order` | customer_name, contact_no, product_id, quantity, due_date, remarks, user_id, OUT order_id |
 | `sp_confirm_order` | order_id, user_id |
@@ -377,10 +381,12 @@ Roles are checked in the service, not only by hiding buttons. The database does 
 
 | File in `database/2026-12-28/` | Made from | For |
 |---|---|---|
-| `1_schema.sql` | 01, 02, 06 | A new database |
+| `1_schema.sql` | 01, 02, 06, 08 | A new database |
 | `2_seed.sql` | 03, 07 | Its sample data |
 | `3_migration.sql` | 06 | A database from before version 1.1.0. It only adds; the data stays |
 | `4_migration_seed.sql` | 07 | Sample prices and orders for that same older sample database |
+| `5_migration_1.2.sql` | 08 | A database from before version 1.2.0. It only adds stock management; the data stays |
+| `6_client_products.sql` | 09 | The client's products, prices and photos, on top of the sample data. The recipes, shelf life and low-stock levels in it are samples |
 
 Import a migration once, after a backup.
 
@@ -388,7 +394,7 @@ Import a migration once, after a backup.
 powershell -ExecutionPolicy Bypass -File database\make_release.ps1
 ```
 
-**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production, and the same order, at the same moment. All 91 checks must say PASS. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`. You may delete `bakeshop_test` at any time: the next run makes it again. Add `-Folder 2026-12-28` to test a dated folder instead of the numbered scripts.
+**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production, complete the same order, and take out the same last pieces, at the same moment. All 111 checks must say PASS. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`. You may delete `bakeshop_test` at any time: the next run makes it again. Add `-Folder 2026-12-28` to test a dated folder instead of the numbered scripts.
 
 ```text
 powershell -ExecutionPolicy Bypass -File database\run_tests.ps1

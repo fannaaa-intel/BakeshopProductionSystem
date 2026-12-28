@@ -14,6 +14,9 @@ Public Class StockMovementsPage
     Private ReadOnly _count As New Label With {.Dock = DockStyle.Bottom, .Height = 28, .TextAlign = ContentAlignment.BottomLeft, .Font = Theme.SmallFont, .ForeColor = Theme.Muted}
     Private ReadOnly _typing As New Timer With {.Interval = 250}
     Private _isResetting As Boolean
+    ' The history of one item: only while its name is still in the search
+    Private _itemId As Integer
+    Private _itemName As String = ""
 
     Public Sub New(stock As StockService)
         _stock = stock
@@ -66,6 +69,18 @@ Public Class StockMovementsPage
     End Sub
 
     Public Overrides Sub Open(request As PageRequest)
+        If request.ItemId <> 0 Then
+            _itemId = request.ItemId
+            _itemName = request.Label
+            _isResetting = True
+            _search.Text = request.Label
+            _filters.Choose("")
+            _days.Choose("")
+            _isResetting = False
+            ' The old rows belong to another search. The main window reads the page again after this.
+            HasData = False
+            _grid.ForgetRows()
+        End If
         FitSearch()
         _grid.Focus()
     End Sub
@@ -96,11 +111,14 @@ Public Class StockMovementsPage
         Dim filter = _filters.Chosen, words = _search.Text.Trim()
         Dim firstDay As Date? = Nothing
         If _days.Chosen <> "" Then firstDay = Date.Today.AddDays(1 - Integer.Parse(_days.Chosen, Globalization.CultureInfo.InvariantCulture))
-        Dim list = Await _stock.GetMovementsAsync(filter, words, firstDay)
+        Dim oneItem = _itemId <> 0 AndAlso words = _itemName
+        Dim list = Await _stock.GetMovementsAsync(filter, If(oneItem, _itemId, 0), If(oneItem, "", words), firstDay)
         If IsDisposed Then Return
         _grid.Loading = False
         If filter = "" AndAlso words = "" AndAlso Not firstDay.HasValue Then
             _grid.SetEmptyMessage("No stock movements yet. They appear when stock comes in or a production is completed.")
+        ElseIf oneItem AndAlso filter = "" AndAlso Not firstDay.HasValue Then
+            _grid.SetEmptyMessage($"No stock movements of {_itemName} yet.", "Show all items")
         Else
             _grid.SetEmptyMessage("Nothing matches your search.", "Clear search")
         End If

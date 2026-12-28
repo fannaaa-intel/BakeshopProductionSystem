@@ -19,6 +19,10 @@ Public Class ItemService
         Return _items.GetListAsync(True)
     End Function
 
+    Public Function GetAllAsync() As Task(Of List(Of Item))
+        Return _items.GetAllAsync()
+    End Function
+
     Public Function GetUnitsAsync() As Task(Of List(Of Choice))
         Return _items.GetUnitsAsync()
     End Function

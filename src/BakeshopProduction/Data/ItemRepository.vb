@@ -13,17 +13,26 @@ Public Class ItemRepository
 
     ''' <summary>All ingredients, or all finished products. The ones not in use come last.</summary>
     Public Function GetListAsync(products As Boolean) As Task(Of List(Of Item))
+        Return ReadAsync(If(products, "FINISHED", "RAW"))
+    End Function
+
+    ''' <summary>Everything that has stock: the products first, then the ingredients.</summary>
+    Public Function GetAllAsync() As Task(Of List(Of Item))
+        Return ReadAsync("")
+    End Function
+
+    Private Function ReadAsync(itemType As String) As Task(Of List(Of Item))
         Return _database.QueryAsync(
-            "SELECT s.item_id, s.item_code, s.item_name, s.image_file, i.unit_id, s.unit_code, s.decimal_places, s.qty_on_hand, s.qty_expired,
+            "SELECT s.item_id, s.item_code, s.item_name, s.item_type, s.image_file, i.unit_id, s.unit_code, s.decimal_places, s.qty_on_hand, s.qty_expired,
                     s.qty_committed, s.qty_available, s.reorder_level, s.is_low, s.shelf_life_days, i.unit_price, s.is_active,
                     EXISTS (SELECT 1 FROM boms b WHERE b.product_id = i.item_id AND b.is_active = 1) AS has_recipe
                FROM v_item_stock s JOIN items i ON i.item_id = s.item_id
-              WHERE s.item_type = @type
-              ORDER BY s.is_active DESC, s.item_code",
-            Sub(p) p.AddWithValue("@type", If(products, "FINISHED", "RAW")),
+              WHERE @type = '' OR s.item_type = @type
+              ORDER BY s.is_active DESC, s.item_type, s.item_code",
+            Sub(p) p.AddWithValue("@type", itemType),
             Function(row) New Item With {
                 .ItemId = row.Number("item_id"), .Code = row.Text("item_code"), .Name = row.Text("item_name"), .ImageFile = row.Text("image_file"),
-                .UnitId = row.Number("unit_id"), .UnitCode = row.Text("unit_code"), .DecimalPlaces = row.Number("decimal_places"),
+                .IsProduct = row.Text("item_type") = "FINISHED", .UnitId = row.Number("unit_id"), .UnitCode = row.Text("unit_code"), .DecimalPlaces = row.Number("decimal_places"),
                 .OnHand = row.Quantity("qty_on_hand"), .Expired = row.Quantity("qty_expired"), .SetAside = row.Quantity("qty_committed"),
                 .Available = row.Quantity("qty_available"), .ReorderLevel = row.Quantity("reorder_level"), .IsLow = row.Number("is_low") = 1,
                 .ShelfLifeDays = row.NumberOrNothing("shelf_life_days"), .Price = row.QuantityOrNothing("unit_price"),

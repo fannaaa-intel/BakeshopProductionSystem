@@ -99,6 +99,7 @@ There is no dark theme. The Windows calendar and other small Windows parts stay 
 | Dashboard | See section 6 | New production |
 | Productions | Status filters with counts, search; second row: type (All types, Planned production, Order-based), From, To. List with photos and type. Details of the selected row: tray of buns, figures, the order it is for, steps, recorded pieces | New production; in details, the next step |
 | Orders | Filters with counts, search, order no., customer, product, quantity, total, due date, status. Details: figures, steps, its production, and if there is enough stock | New order; in details, the next step |
+| Stock management | Filters: All, Products, Ingredients, Low stock (also what is out), Out of stock. Item with photo, kind, on hand, unit, status. Details: on hand, set aside, available. What is not in use shows while something is left of it | In details: Stock in, Stock out, Correct count, History. Grey when there is nothing on hand |
 | Ingredients | Filters: All ingredients, Low stock (also what is out), Out of stock. Available, unit, low at, status. Details: on hand, set aside, available | Add ingredient; in details, Receive stock |
 | Products | Photo, code, price, stock, status. Details: price, stock, days it stays good, a warning if it has no recipe or price | Add product; in details, Edit |
 | Bill of materials | Products, recipe, batch size, stock, how many can be made | New production |
@@ -232,7 +233,7 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Dashboard | |
 | Production | Production list, New production |
 | Orders | |
-| Inventory | Ingredients, Stock and expiry, Stock movements |
+| Inventory | Stock management, Ingredients, Stock and expiry, Stock movements |
 | Products | Products, Bill of materials |
 | Reports | |
 | Settings, only for administrators | Users, Company information, System logs, Backup and restore |
@@ -258,7 +259,7 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Main button | Small `AppButton` class: flat, 8 px corners, icon, hover, disabled and working states |
 | Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, a header band, a thin line under each row, a blue mark on the chosen row, soft tint under the mouse, full-row select, read-only, double-buffered |
 | Status and progress | Draw in the grid's `CellPainting` event |
-| List pages | `ListPage`: filters, search, table and `SideDetails`. Orders, Ingredients, Products and Users use it |
+| List pages | `ListPage`: filters, search, table and `SideDetails` with up to four buttons. Orders, Stock management, Ingredients, Products and Users use it |
 | Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes. Enter goes to the next box and saves after the last one, Ctrl+S saves at once. Where many are typed after each other there is a second button, Save and add another (Ctrl+Enter) |
 | Scroll bars | `Draw.ScrollThumb` draws all of them. `AppGrid` for tables, `SlimListScroll` for product lists and drop-downs, `dashboard.css` for the dashboard |
 | Resizing | `Dock` and `TableLayoutPanel`, not fixed positions |

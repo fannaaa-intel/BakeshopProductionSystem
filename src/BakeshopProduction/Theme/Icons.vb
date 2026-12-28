@@ -17,6 +17,7 @@ Public NotInheritable Class Icons
     Public Shared ReadOnly Property List As String = Glyph(&HE8FD)
     Public Shared ReadOnly Property Book As String = Glyph(&HE82D)
     Public Shared ReadOnly Property Box As String = Glyph(&HE7B8)
+    Public Shared ReadOnly Property StockCheck As String = Glyph(&HE9D5)
     Public Shared ReadOnly Property Movements As String = Glyph(&HE8CB)
     Public Shared ReadOnly Property Production As String = Glyph(&HE9F5)
     Public Shared ReadOnly Property Calendar As String = Glyph(&HE787)

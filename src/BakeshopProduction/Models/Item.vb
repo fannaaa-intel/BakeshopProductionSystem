@@ -4,6 +4,8 @@ Public Class Item
     Public Property Code As String = ""
     Public Property Name As String = ""
     Public Property ImageFile As String = ""
+    ''' <summary>A finished product. Otherwise it is an ingredient.</summary>
+    Public Property IsProduct As Boolean
     Public Property UnitId As Integer
     Public Property UnitCode As String = ""
     Public Property DecimalPlaces As Integer
@@ -50,6 +52,12 @@ Public Class Item
     Public ReadOnly Property UseStatus As StatusValue
         Get
             Return If(IsActive, New StatusValue("COMPLETED", "Active"), New StatusValue("PLANNED", "Not in use"))
+        End Get
+    End Property
+
+    Public ReadOnly Property KindText As String
+        Get
+            Return If(IsProduct, "Product", "Ingredient")
         End Get
     End Property
 

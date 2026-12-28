@@ -296,11 +296,91 @@ BEGIN
 
   CALL sp_check_add('Revision: stock balance still matches the movement history', (SELECT COUNT(*) FROM v_stock_mismatch) = 0);
 END$$
+
+CREATE PROCEDURE sp_stock_check()
+BEGIN
+  DECLARE v_old, v_soon, v_never, v_lot, v_item, v_order INT UNSIGNED;
+  DECLARE v_state CHAR(5) DEFAULT '00000';
+  DECLARE v_msg TEXT DEFAULT '';
+  DECLARE v_count INT;
+  DECLARE v_real_now DOUBLE DEFAULT UNIX_TIMESTAMP();
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION GET DIAGNOSTICS CONDITION 1 v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+
+  -- An ingredient with 2 expired, 3 that expire soon and 5 that do not expire
+  CALL sp_save_item(NULL, 'RAW', 'Self-check stock', 2, 1, NULL, NULL, 1, v_item);
+  SET TIMESTAMP = v_real_now - 5 * 86400;
+  CALL sp_receive_stock(v_item, 'PURCHASE_IN', 2, CURDATE() + INTERVAL 1 DAY, NULL, 1, v_old);
+  SET TIMESTAMP = v_real_now;
+  CALL sp_receive_stock(v_item, 'PURCHASE_IN', 5, NULL, NULL, 1, v_never);
+  CALL sp_receive_stock(v_item, 'PURCHASE_IN', 3, CURDATE() + INTERVAL 5 DAY, NULL, 1, v_soon);
+
+  -- ---------- Stock out ----------
+  SET v_state = '00000'; CALL sp_stock_out(v_item, 1, '  ', 2);
+  CALL sp_check_add('Stock out without a reason: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_stock_out(v_item, 0, 'Wet', 2);
+  CALL sp_check_add('Stock out of 0: refused', v_state = '45000');
+  SET v_state = '00000', v_msg = ''; CALL sp_stock_out(v_item, 10.5, 'Wet', 2);
+  CALL sp_check_add('Stock out of more than there is: refused, says how much', v_state = '45000' AND v_msg = 'Only 10 on hand. Type that or less.');
+  SET v_state = '00000'; CALL sp_stock_out(v_item, 2.5, 'Wet', 2);
+  CALL sp_check_add('Stock out: the expired lot goes first, then what expires next', v_state = '00000'
+    AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_old) = 0 AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_soon) = 2.5
+    AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_never) = 5);
+  CALL sp_check_add('Stock out: the movements show who and why',
+    (SELECT COUNT(*) = 2 AND SUM(m.quantity) = 2.5 FROM stock_movements m JOIN stock_lots l ON l.lot_id = m.lot_id
+      WHERE l.item_id = v_item AND m.movement_type_id = 8 AND m.moved_by = 2 AND m.remarks = 'Wet'));
+
+  -- ---------- Correct count ----------
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 7.5, 8, ' ', 2);
+  CALL sp_check_add('Correct the count without a reason: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 7.5, -1, 'Counted', 2);
+  CALL sp_check_add('Correct the count to less than zero: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 7.5, 7.5, 'Counted', 2);
+  CALL sp_check_add('Correct the count to the same number: refused', v_state = '45000');
+  SET v_state = '00000', v_msg = ''; CALL sp_correct_count(v_item, 10, 8, 'Counted', 2);
+  CALL sp_check_add('Correct a count that is old by now: refused', v_state = '45000' AND v_msg LIKE 'The stock changed%');
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 7.5, 8, 'Counted', 2);
+  CALL sp_check_add('Counted more: added to the good lot that expires first', v_state = '00000'
+    AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_soon) = 3
+    AND (SELECT COUNT(*) FROM stock_movements WHERE lot_id = v_soon AND movement_type_id = 5 AND quantity = 0.5 AND moved_by = 2 AND remarks = 'Counted') = 1);
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 8, 4, 'Counted', 2);
+  CALL sp_check_add('Counted less: taken out over two lots', v_state = '00000'
+    AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_soon) = 0 AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_never) = 4);
+  SET v_state = '00000'; CALL sp_correct_count(v_item, 4, 0, 'Counted', 2);
+  CALL sp_check_add('Counted nothing: the stock is zero', v_state = '00000' AND (SELECT qty_on_hand FROM v_item_stock WHERE item_id = v_item) = 0);
+  SET v_state = '00000', v_msg = ''; CALL sp_correct_count(v_item, 0, 5, 'Counted', 2);
+  CALL sp_check_add('Counted more when nothing is left: refused, asks for Stock in', v_state = '45000' AND v_msg LIKE '%Use Stock in%');
+  SET v_count = (SELECT COUNT(*) FROM stock_movements), v_lot = (SELECT qty_on_hand FROM v_item_stock WHERE item_id = 902);
+  SET v_state = '00000'; CALL sp_correct_count(902, v_lot, v_lot - 0.5, 'Counted', 2);
+  CALL sp_check_add('Correct the count to half an egg: refused, nothing changed', v_state = '45000' AND v_count = (SELECT COUNT(*) FROM stock_movements));
+
+  -- ---------- A product that is not in use ----------
+  UPDATE items SET unit_price = 1 WHERE item_id = 914;
+  CALL sp_create_order('Test customer', '1', 914, 500, CURDATE(), NULL, 1, v_order);
+  SET v_count = (SELECT can_produce FROM v_customer_orders WHERE order_id = v_order);
+  UPDATE items SET is_active = 0 WHERE item_id = 914;
+  CALL sp_check_add('An order for a product that is not in use cannot be produced', v_count = 1 AND (SELECT can_produce FROM v_customer_orders WHERE order_id = v_order) = 0);
+  SET v_state = '00000'; CALL sp_stock_out(914, 1, 'Not sold any more', 1);
+  CALL sp_check_add('What is left of a product that is not in use can be taken out', v_state = '00000');
+
+  -- ---------- The client's products ----------
+  CALL sp_check_add('Client products: 31 in use, each with a price, a photo, a shelf life and a recipe',
+    (SELECT COUNT(*) = 31 AND SUM(i.unit_price > 0 AND i.image_file LIKE '%.jpg' AND i.shelf_life_days > 0
+        AND EXISTS (SELECT 1 FROM boms b JOIN bom_items x ON x.bom_id = b.bom_id WHERE b.product_id = i.item_id AND b.is_active = 1)) = 31
+       FROM items i WHERE i.item_type = 'FINISHED' AND i.is_active = 1 AND i.item_code LIKE 'FG-%'));
+  CALL sp_check_add('Client products: the five samples are out of use, their records are kept',
+    (SELECT COUNT(*) FROM items WHERE item_code IN ('FG-001','FG-002','FG-003','FG-005','FG-006') AND is_active = 0) = 5
+    AND (SELECT COUNT(*) FROM production_orders p JOIN items i ON i.item_id = p.product_id WHERE i.item_code = 'FG-001') > 0);
+
+  CALL sp_check_add('Stock management: stock balance still matches the movement history', (SELECT COUNT(*) FROM v_stock_mismatch) = 0);
+END$$
 DELIMITER ;
 CALL sp_self_check();
 SET TIMESTAMP = DEFAULT;
 CALL sp_revision_check();
 SET TIMESTAMP = DEFAULT;
+CALL sp_stock_check();
+SET TIMESTAMP = DEFAULT;
 DROP PROCEDURE sp_self_check;
 DROP PROCEDURE sp_revision_check;
+DROP PROCEDURE sp_stock_check;
 SELECT test, result FROM check_results ORDER BY no;

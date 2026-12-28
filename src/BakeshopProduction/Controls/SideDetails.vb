@@ -8,15 +8,18 @@ Public Class SideAction
     Public ReadOnly Property Text As String
     Public ReadOnly Property Kind As ButtonKind
     Public ReadOnly Property Run As Action
+    ''' <summary>False: the button is there, but it cannot be used now.</summary>
+    Public ReadOnly Property CanRun As Boolean
 
-    Public Sub New(text As String, kind As ButtonKind, run As Action)
+    Public Sub New(text As String, kind As ButtonKind, run As Action, Optional canRun As Boolean = True)
         Me.Text = text
         Me.Kind = kind
         Me.Run = run
+        Me.CanRun = canRun
     End Sub
 End Class
 
-''' <summary>The panel beside a list: photo and name, status, figures, steps, a few lines, a note, and up to three buttons.</summary>
+''' <summary>The panel beside a list: photo and name, status, figures, steps, a few lines, a note, and up to four buttons.</summary>
 Public Class SideDetails
     Inherits AppPanel
 
@@ -32,7 +35,9 @@ Public Class SideDetails
     Private ReadOnly _problem As New NoteBox With {.Dock = DockStyle.Bottom, .Visible = False}
     Private ReadOnly _gap As New Panel With {.Dock = DockStyle.Bottom, .Height = 12}
     Private ReadOnly _buttons As New TableLayoutPanel With {.Dock = DockStyle.Bottom, .ColumnCount = 2, .RowCount = 2}
-    Private ReadOnly _all As AppButton() = Enumerable.Range(0, 3).Select(Function(i) New AppButton With {.Dock = DockStyle.Fill, .Margin = New Padding(0)}).ToArray()
+    Private ReadOnly _all As AppButton() = Enumerable.Range(0, 4).Select(Function(i) New AppButton With {.Dock = DockStyle.Fill, .Margin = New Padding(0)}).ToArray()
+
+    Private _isWorking As Boolean
 
     Public Sub New()
         AccessibleName = "Details"
@@ -115,7 +120,7 @@ Public Class SideDetails
         _problem.SetNote(NoteKind.Bad, message)
     End Sub
 
-    ''' <summary>The first one gets the whole width. The next two share a row.</summary>
+    ''' <summary>The first one gets the whole width and the next two share a row. Four make two rows of two.</summary>
     Public Sub SetActions(ParamArray actions As SideAction())
         _buttons.SuspendLayout()
         For i = 0 To _all.Length - 1
@@ -124,19 +129,23 @@ Public Class SideDetails
             _all(i).Tag = actions(i)
             _all(i).Text = actions(i).Text
             _all(i).Kind = actions(i).Kind
+            _all(i).Enabled = actions(i).CanRun AndAlso (i = 0 OrElse Not _isWorking)
         Next
         Dim rows = If(actions.Length > 1, 2, 1)
         _buttons.RowStyles(1).Height = If(rows = 2, 50, 0)
+        Dim four = actions.Length = 4
+        _buttons.SetColumnSpan(_all(0), If(four, 1, 2))
+        _buttons.SetColumnSpan(_all(1), If(actions.Length >= 3, 1, 2))
         _buttons.SetCellPosition(_all(0), New TableLayoutPanelCellPosition(0, 0))
-        _buttons.SetColumnSpan(_all(0), 2)
-        _buttons.SetCellPosition(_all(1), New TableLayoutPanelCellPosition(0, 1))
-        _buttons.SetColumnSpan(_all(1), If(actions.Length = 3, 1, 2))
-        If actions.Length = 3 Then _buttons.SetCellPosition(_all(2), New TableLayoutPanelCellPosition(1, 1))
+        _buttons.SetCellPosition(_all(1), If(four, New TableLayoutPanelCellPosition(1, 0), New TableLayoutPanelCellPosition(0, 1)))
+        _buttons.SetCellPosition(_all(2), If(four, New TableLayoutPanelCellPosition(0, 1), New TableLayoutPanelCellPosition(1, 1)))
+        _buttons.SetCellPosition(_all(3), New TableLayoutPanelCellPosition(1, 1))
         ' 8 pixels between the buttons, half of them from each side, so all have the same size
         Dim half = Theme.Px(4)
-        _all(0).Margin = New Padding(0, 0, 0, If(rows = 2, half, 0))
-        _all(1).Margin = New Padding(0, half, If(actions.Length = 3, half, 0), 0)
-        _all(2).Margin = New Padding(half, half, 0, 0)
+        _all(0).Margin = New Padding(0, 0, If(four, half, 0), If(rows = 2, half, 0))
+        _all(1).Margin = If(four, New Padding(half, 0, 0, half), New Padding(0, half, If(actions.Length = 3, half, 0), 0))
+        _all(2).Margin = If(four, New Padding(0, half, half, 0), New Padding(half, half, 0, 0))
+        _all(3).Margin = New Padding(half, half, 0, 0)
         _buttons.Height = If(actions.Length = 0, 0, Theme.Px(If(rows = 2, 80, Theme.ControlHeight)))
         _buttons.Visible = actions.Length > 0
         _buttons.ResumeLayout(True)
@@ -145,9 +154,14 @@ Public Class SideDetails
     ''' <summary>True while an action waits for its answer: all buttons are off.</summary>
     Public WriteOnly Property Working As Boolean
         Set(value As Boolean)
+            _isWorking = value
             _all(0).Working = value
-            _all(1).Enabled = Not value
-            _all(2).Enabled = Not value
+            For Each button In _all
+                Dim action = TryCast(button.Tag, SideAction)
+                Dim canRun = action Is Nothing OrElse action.CanRun
+                ' The first one shows that it works, so it is not grey then
+                button.Enabled = canRun AndAlso (Not value OrElse button Is _all(0))
+            Next
         End Set
     End Property
 

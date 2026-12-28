@@ -18,7 +18,8 @@ Five wrong tries lock your username for 15 minutes. If you leave the computer fo
 | **Production** | Production list | What is planned, in progress and done? |
 | | New production | What will we bake next? |
 | **Orders** | | Who ordered what, and when is it due? |
-| **Inventory** | Ingredients | What is good, low or out of stock? |
+| **Inventory** | Stock management | How many are left? Put stock in, take it out, or correct a wrong count |
+| | Ingredients | What is good, low or out of stock? |
 | | Stock and expiry | What do we have, and what expires first? |
 | | Stock movements | What went in and out, when, and who did it? |
 | **Products** | Products | What do we sell, for how much, and how many are left? |
@@ -74,6 +75,20 @@ If the customer does not want it any more, press **Cancel order** and type the r
 2. Press **Receive stock**.
 3. Type the quantity. Tick the expiry date and choose the one on the package. Leave the tick off if it does not expire.
 4. More in the same delivery? Press **Receive and add another** and choose the next ingredient.
+
+## Stock management
+
+Open **Inventory**, **Stock management**. Products and ingredients are in one list. Choose one, then:
+
+| Press | When | You type |
+|---|---|---|
+| **Stock in** | Something came in | The quantity. The expiry date is optional: a product gets one by itself |
+| **Stock out** | Something is spoiled, damaged or lost | The quantity and the reason. What expires first goes out first |
+| **Correct count** | You counted the shelf and the number is different | The number you counted, and the reason. The app works out the difference |
+| **History** | You want to see who changed what, and when | Nothing |
+
+- What you sell goes out by itself when an order is completed, and what you bake with when a production is completed. Do not take it out again here.
+- If nothing is on hand, only **Stock in** and **History** can be used.
 
 ## Old or spoiled stock
 

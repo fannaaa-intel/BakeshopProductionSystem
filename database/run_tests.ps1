@@ -72,8 +72,8 @@ try {
 
     Write-Host 'Rebuilding bakeshop_test ...'
     $null = Invoke-Sql 'DROP DATABASE IF EXISTS bakeshop_test;' ''
-    $files = '01_schema', '02_routines', '03_seed', '04_app_user', '06_client_revision', '07_client_revision_seed'
-    if ($Folder) { $files = "$Folder\1_schema", "$Folder\2_seed", '04_app_user' }
+    $files = '01_schema', '02_routines', '03_seed', '04_app_user', '06_client_revision', '07_client_revision_seed', '08_stock_management', '09_client_products'
+    if ($Folder) { $files = "$Folder\1_schema", "$Folder\2_seed", '04_app_user', "$Folder\6_client_products" }
     foreach ($file in $files) {
         $sql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "$file.sql")).Replace('bakeshop_db', $testDb)
         try { $null = Invoke-Sql $sql '' } catch { throw "$file.sql failed: $_" }
@@ -136,6 +136,15 @@ SELECT CONCAT(@a, ' ', @b);
     $done = Invoke-Sql "SELECT COUNT(*) FROM customer_orders WHERE order_id IN ($($ids -join ',')) AND status_id = 3;"
     Add-Result 'Two orders, products for one: both were waiting at once' $race.BothWaited
     Add-Result 'Two orders, products for one: one works, one is refused' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and $done -eq '1')
+    if ($race.Refused -ne 1) { Write-Host $race.Errors }
+
+    # --- 5. Two people take out the last pieces of one item ---
+    $null = Invoke-Sql "CALL sp_receive_stock(915, 'ADJUST_IN', 10, NULL, NULL, 1, @lot);"
+    $q = Invoke-Sql 'SELECT qty_on_hand FROM v_item_stock WHERE item_id = 915;'
+    $race = Invoke-Race 'SELECT lot_id FROM stock_lots WHERE item_id = 915 FOR UPDATE;' `
+        "CALL sp_stock_out(915, $q, 'Two connections', 1);" "CALL sp_stock_out(915, $q, 'Two connections', 2);"
+    Add-Result 'Two people take out the last pieces: both were waiting at once' $race.BothWaited
+    Add-Result 'Two people take out the last pieces: one works, one is refused, nothing left' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and [decimal](Invoke-Sql 'SELECT qty_on_hand FROM v_item_stock WHERE item_id = 915;') -eq 0)
     if ($race.Refused -ne 1) { Write-Host $race.Errors }
 
     Add-Result 'After all tests, stock still matches the movement history' ((Invoke-Sql 'SELECT COUNT(*) FROM v_stock_mismatch;') -eq '0')

@@ -14,17 +14,19 @@ Public Class StockRepository
         _database = database
     End Sub
 
-    ''' <summary>Movements, newest first. The filter is empty, USED, MADE, RECEIVED or TAKEN. Without a first day, all days.</summary>
-    Public Async Function GetMovementsAsync(filter As String, search As String, firstDay As Date?) As Task(Of MovementList)
+    ''' <summary>Movements, newest first. The filter is empty, USED, MADE, RECEIVED or TAKEN. Item 0 means all items. Without a first day, all days.</summary>
+    Public Async Function GetMovementsAsync(filter As String, itemId As Integer, search As String, firstDay As Date?) As Task(Of MovementList)
         Const Matches = " FROM v_stock_movements m
               WHERE (@filter = '' OR @filter = CASE m.type_code WHEN 'PRODUCTION_ISSUE' THEN 'USED' WHEN 'PRODUCTION_RECEIPT' THEN 'MADE'
                                                     ELSE IF(m.signed_qty > 0, 'RECEIVED', 'TAKEN') END)
+                AND (@item = 0 OR m.item_id = @item)
                 AND (@search = '' OR INSTR(m.item_name, @search) > 0 OR INSTR(m.lot_no, @search) > 0
                      OR INSTR(COALESCE(m.production_no, ''), @search) > 0 OR INSTR(COALESCE(m.remarks, ''), @search) > 0)
                 AND (@first IS NULL OR m.moved_at >= @first)"
         Dim addParameters As Action(Of MySqlParameterCollection) =
             Sub(p)
                 p.AddWithValue("@filter", filter)
+                p.AddWithValue("@item", itemId)
                 p.AddWithValue("@search", search)
                 p.AddWithValue("@first", If(firstDay.HasValue, CObj(firstDay.Value.Date), DBNull.Value))
                 p.AddWithValue("@max", MaxRows)
@@ -62,17 +64,40 @@ Public Class StockRepository
                 .ItemSetAside = row.Quantity("qty_committed"), .ItemAvailable = row.Quantity("qty_available"), .IsLow = row.Number("is_low") = 1})
     End Function
 
-    ''' <summary>Adds a new lot. Without an expiry date, a material does not expire.</summary>
-    Public Function ReceiveAsync(itemId As Integer, quantity As Decimal, expiry As Date?, remarks As String, userId As Integer) As Task
+    ''' <summary>Adds a new lot. Without an expiry date, an ingredient does not expire, and a product gets the date of its shelf life.</summary>
+    Public Function ReceiveAsync(itemId As Integer, isProduct As Boolean, quantity As Decimal, expiry As Date?, remarks As String, userId As Integer) As Task
         Return _database.CallAsync("sp_receive_stock",
             Sub(p)
                 p.AddWithValue("p_item_id", itemId)
-                p.AddWithValue("p_type_code", "PURCHASE_IN")
+                p.AddWithValue("p_type_code", If(isProduct, "ADJUST_IN", "PURCHASE_IN"))
                 p.AddWithValue("p_quantity", quantity)
                 p.AddDay("p_expiry_date", expiry)
                 p.AddWithValue("p_remarks", remarks)
                 p.AddWithValue("p_user_id", userId)
                 p.Add(New MySqlParameter("p_lot_id", MySqlDbType.UInt32) With {.Direction = ParameterDirection.Output})
+            End Sub)
+    End Function
+
+    ''' <summary>Takes an item out of stock. The lot that expires first goes first.</summary>
+    Public Function TakeOutAsync(itemId As Integer, quantity As Decimal, reason As String, userId As Integer) As Task
+        Return _database.CallAsync("sp_stock_out",
+            Sub(p)
+                p.AddWithValue("p_item_id", itemId)
+                p.AddWithValue("p_quantity", quantity)
+                p.AddWithValue("p_reason", reason)
+                p.AddWithValue("p_user_id", userId)
+            End Sub)
+    End Function
+
+    ''' <summary>Makes the stock equal to what was counted. Refused if it is not "seen" any more.</summary>
+    Public Function CorrectCountAsync(itemId As Integer, seen As Decimal, counted As Decimal, reason As String, userId As Integer) As Task
+        Return _database.CallAsync("sp_correct_count",
+            Sub(p)
+                p.AddWithValue("p_item_id", itemId)
+                p.AddWithValue("p_seen", seen)
+                p.AddWithValue("p_counted", counted)
+                p.AddWithValue("p_reason", reason)
+                p.AddWithValue("p_user_id", userId)
             End Sub)
     End Function
 

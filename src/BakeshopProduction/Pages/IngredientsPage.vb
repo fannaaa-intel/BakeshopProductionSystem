@@ -85,7 +85,7 @@ Public Class IngredientsPage
     End Sub
 
     Private Sub ReceiveStock(row As Item)
-        Dim dialog As New ReceiveStockDialog(_stock, _items, row)
+        Dim dialog As New ReceiveStockDialog(_stock, _items, row, False)
         ShowDialogFor(dialog, Function() If(dialog.SavedCount > 1, $"{dialog.SavedCount} deliveries received", $"{dialog.Received} received"))
     End Sub
 End Class
