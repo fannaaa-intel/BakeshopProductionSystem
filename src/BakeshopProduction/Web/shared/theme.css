@@ -3,11 +3,13 @@
 :root {
   color-scheme: light;
   --side: #252C55;
+  --side-deep: #1A1F42;
   --side-text: #C9CEE6;
   --side-on: #3A4480;
   --side-on-text: #FFFFFF;
   --mark: #9DB0FF;
   --accent: #3B4DAE;
+  --accent-light: #5468D4;
   --accent-hover: #303F91;
   --accent-pressed: #283580;
   --on-accent: #FFFFFF;
@@ -44,6 +46,10 @@
   --crust-light: #FFD893;
 
   --font: "Segoe UI", sans-serif;
+  /* The same soft shadow as Draw.Shadow: a card lies a little above the page */
+  --shadow: 0 1px 2px rgb(from var(--side) r g b / .06), 0 3px 8px rgb(from var(--side) r g b / .05);
+  --shadow-high: 0 2px 4px rgb(from var(--side) r g b / .08), 0 8px 20px rgb(from var(--side) r g b / .12);
+
   --size-body: 14px;
   --size-small: 13px;
   --radius: 8px;

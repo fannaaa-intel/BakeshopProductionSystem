@@ -1,6 +1,7 @@
 Imports System.Collections.Generic
 Imports System.ComponentModel
 Imports System.Drawing
+Imports System.Drawing.Drawing2D
 Imports System.Linq
 Imports System.Windows.Forms
 
@@ -15,6 +16,7 @@ Public Class SideMenuItem
     Private _countMeaning As String = ""
     Private _isNarrow As Boolean
     Private _isOpen As Boolean
+    Private _hasLines As Boolean
 
     ''' <summary>The group this line belongs to, or Nothing.</summary>
     Friend ReadOnly Property Group As SideMenuItem
@@ -28,6 +30,7 @@ Public Class SideMenuItem
         Height = If(group Is Nothing, Theme.MenuItemHeight, Theme.MenuChildHeight)
         Margin = New Padding(0)
         Cursor = Cursors.Hand
+        If group IsNot Nothing Then group._hasLines = True
     End Sub
 
     <DefaultValue(False)>
@@ -84,18 +87,35 @@ Public Class SideMenuItem
         Invalidate()
     End Sub
 
+    ' The colour behind a line depends on its place in the menu
+    Protected Overrides Sub OnLocationChanged(e As EventArgs)
+        MyBase.OnLocationChanged(e)
+        Invalidate()
+    End Sub
+
     Protected Overrides Sub OnPaint(pevent As PaintEventArgs)
         Dim g = pevent.Graphics
-        g.Clear(If(_isCurrent, Theme.SideOn, If(_hover, Theme.Blend(Theme.Side, Theme.SideOn, 0.5), Theme.Side)))
+        SideMenu.PaintBack(g, Me)
         Dim ink = If(_isCurrent OrElse _hover OrElse _isOpen, Theme.SideOnText, Theme.SideText)
-        If _isCurrent Then
-            Using brush As New SolidBrush(Theme.Mark)
-                g.FillRectangle(brush, 0, 0, Theme.Px(4), Height)
+        If _isCurrent OrElse _hover Then
+            Dim old = g.SmoothingMode
+            g.SmoothingMode = SmoothingMode.AntiAlias
+            Dim place As New RectangleF(Theme.Px(10), Theme.Px(2), Width - Theme.Px(20), Height - Theme.Px(4))
+            Using path = Draw.RoundedPath(place, Theme.Px(Theme.ButtonRadius)),
+                  brush As New SolidBrush(If(_isCurrent, Theme.SideOn, Color.FromArgb(110, Theme.SideOn)))
+                g.FillPath(brush, path)
             End Using
+            If _isCurrent Then
+                Dim high = place.Height * 0.5F
+                Using path = Draw.RoundedPath(New RectangleF(place.X, (Height - high) / 2, Theme.Px(3), high), Theme.Px(2)), brush As New SolidBrush(Theme.Mark)
+                    g.FillPath(brush, path)
+                End Using
+            End If
+            g.SmoothingMode = old
         End If
 
         Dim iconWidth = Theme.Px(20)
-        Dim iconLeft = If(_isNarrow, (Width - iconWidth) \ 2, Theme.Px(19))
+        Dim iconLeft = If(_isNarrow, (Width - iconWidth) \ 2, Theme.Px(22))
         If _isNarrow OrElse Group Is Nothing Then TextRenderer.DrawText(g, _icon, If(Group Is Nothing, Theme.MenuIconFont, Theme.IconFont), New Rectangle(iconLeft, 0, iconWidth, Height), ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
         If _isNarrow Then DrawSmallCount(g) Else DrawWords(g, ink)
 
@@ -113,7 +133,12 @@ Public Class SideMenuItem
     End Sub
 
     Private Sub DrawWords(g As Graphics, ink As Color)
-        Dim right = Width - Theme.Px(16)
+        Dim right = Width - Theme.Px(18)
+        If _hasLines Then
+            Dim arrow As New Rectangle(right - Theme.Px(10), 0, Theme.Px(10), Height)
+            TextRenderer.DrawText(g, If(_isOpen, Icons.ChevronDown, Icons.ChevronRight), Theme.WindowIconFont, arrow, Theme.SideText, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
+            right = arrow.Left - Theme.Px(8)
+        End If
         If _count > 0 AndAlso Not _isOpen Then
             Dim words = If(_count > 99, "99+", _count.ToString(Globalization.CultureInfo.InvariantCulture))
             Dim pillWidth = Math.Max(Theme.Px(24), Draw.Measure(words, Theme.SmallStrongFont).Width + Theme.Px(14))
@@ -121,7 +146,7 @@ Public Class SideMenuItem
             Draw.Pill(g, pill, words, New StatusColorPair(If(_isCurrent, Theme.Side, Theme.SideOn), Theme.SideOnText))
             right = pill.Left - Theme.Px(8)
         End If
-        Dim textLeft = Theme.Px(50)
+        Dim textLeft = Theme.Px(52)
         TextRenderer.DrawText(g, Text, If(_isCurrent OrElse _isOpen, Theme.BodyStrongFont, Theme.BodyFont), New Rectangle(textLeft, 0, right - textLeft, Height), ink, Draw.OneLine)
     End Sub
 End Class
@@ -132,9 +157,11 @@ Public Class SideMenu
 
     Private ReadOnly _items As New List(Of SideMenuItem)
     Private ReadOnly _name As New ShopLabel With {.Dock = DockStyle.Top, .Height = Theme.BarHeight}
-    Private ReadOnly _list As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(0, 8, 0, 0)}
+    Private ReadOnly _list As New MenuList With {.Dock = DockStyle.Fill, .Padding = New Padding(0, 8, 0, 0)}
     Private ReadOnly _tip As New ToolTip()
+
     Public Sub New(shopName As String)
+        SetStyle(ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
         BackColor = Theme.Side
         Width = Theme.SideWidth
         Padding = New Padding(0, 0, 0, 16)
@@ -142,6 +169,40 @@ Public Class SideMenu
         Controls.Add(_list)
         Controls.Add(_name)
     End Sub
+
+    ''' <summary>Paints the part of the menu that is behind one of its parts: Side at the top, darker at the bottom.</summary>
+    Friend Shared Sub PaintBack(g As Graphics, part As Control)
+        Dim top = 0
+        Dim menu = part
+        While TypeOf menu IsNot SideMenu AndAlso menu.Parent IsNot Nothing
+            top += menu.Top
+            menu = menu.Parent
+        End While
+        Using brush As New LinearGradientBrush(New Rectangle(0, -top - 1, Math.Max(1, menu.Width), Math.Max(1, menu.Height) + 2), Theme.Side, Theme.SideDeep, LinearGradientMode.Vertical)
+            g.FillRectangle(brush, part.ClientRectangle)
+        End Using
+    End Sub
+
+    Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
+        PaintBack(e.Graphics, Me)
+    End Sub
+
+    Protected Overrides Sub OnSizeChanged(e As EventArgs)
+        MyBase.OnSizeChanged(e)
+        Invalidate(True)
+    End Sub
+
+    Private NotInheritable Class MenuList
+        Inherits Panel
+
+        Friend Sub New()
+            SetStyle(ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
+        End Sub
+
+        Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
+            PaintBack(e.Graphics, Me)
+        End Sub
+    End Class
 
     ''' <summary>With a group, the line shows only while a page of that group is open.</summary>
     Public Function AddItem(icon As String, text As String, onClick As Action, Optional group As SideMenuItem = Nothing) As SideMenuItem
@@ -218,6 +279,10 @@ Public Class ShopLabel
     Protected Overrides Sub OnTextChanged(e As EventArgs)
         MyBase.OnTextChanged(e)
         Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
+        SideMenu.PaintBack(e.Graphics, Me)
     End Sub
 
     Protected Overrides Sub OnPaint(e As PaintEventArgs)

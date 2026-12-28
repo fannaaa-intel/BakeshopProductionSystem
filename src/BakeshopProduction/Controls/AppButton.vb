@@ -11,7 +11,7 @@ Public Enum ButtonKind
     Danger
 End Enum
 
-''' <summary>Flat button with 6 px corners, an optional icon, and hover, pressed, focused, disabled and working states.</summary>
+''' <summary>Button with round corners, an optional icon, and hover, pressed, focused, disabled and working states.</summary>
 Public Class AppButton
     Inherits Button
 
@@ -168,6 +168,13 @@ Public Class AppButton
 
         g.Clear(If(Parent Is Nothing, Theme.Back, Parent.BackColor))
         Draw.Box(g, ClientRectangle, Theme.Px(Theme.ButtonRadius), fill, border)
+        If Enabled AndAlso _kind = ButtonKind.Primary AndAlso Not pressed Then
+            ' Lighter at the top, so the next step stands out on a white page
+            g.SmoothingMode = SmoothingMode.AntiAlias
+            Using path = Draw.RoundedPath(New RectangleF(0.5F, 0.5F, Width - 1, Height - 1), Theme.Px(Theme.ButtonRadius))
+                Draw.Fade(g, path, ClientRectangle, If(hover, Theme.Accent, Theme.AccentLight), fill)
+            End Using
+        End If
         If focus Then DrawFocus(g, If(_kind = ButtonKind.Primary, Theme.OnAccent, Theme.Accent))
 
         ' Icon (or the turning circle) and text, centred together

@@ -9,6 +9,8 @@ Public Class MainForm
     Inherits AppForm
 
     Private Const RefreshMs As Integer = 30000
+    ''' <summary>After a failed reading the app tries again sooner, so nobody has to press anything.</summary>
+    Private Const RetryMs As Integer = 5000
 
     Private ReadOnly _user As UserAccount
     Private ReadOnly _services As AppServices
@@ -20,8 +22,8 @@ Public Class MainForm
         .TextAlign = ContentAlignment.BottomLeft, .UseMnemonic = False}
     Private ReadOnly _subtitle As New CaptionLabel With {.Dock = DockStyle.Fill, .Font = Theme.SmallFont, .ForeColor = Theme.BarMuted, .Padding = New Padding(1, 0, 0, 0),
         .TextAlign = ContentAlignment.TopLeft, .UseMnemonic = False, .AutoEllipsis = True}
-    Private ReadOnly _stale As New CaptionLabel With {.Dock = DockStyle.Right, .AutoSize = False, .Width = 340, .Font = Theme.SmallFont, .ForeColor = Theme.ExpiringText,
-        .TextAlign = ContentAlignment.MiddleRight, .Visible = False}
+    ''' <summary>The turning arrows on every page: says when the numbers are read, and from when they are.</summary>
+    Private ReadOnly _refresh As New RefreshSign With {.Dock = DockStyle.Right}
     Private ReadOnly _pageArea As New Panel With {.Dock = DockStyle.Fill, .TabIndex = 1}
     Private ReadOnly _userButton As UserMenuButton
     Private ReadOnly _userMenu As New ContextMenuStrip With {.Renderer = New AppMenuRenderer(), .ShowImageMargin = False, .BackColor = Theme.Surface}
@@ -38,6 +40,7 @@ Public Class MainForm
     Private _refreshAgain As Boolean
     Private _lastFailed As Boolean
     Private _freshAt As Date?
+    Private _wasMinimized As Boolean
     Private _seenCompleted As HashSet(Of Integer)
 
     ''' <summary>The user chose to sign out.</summary>
@@ -56,6 +59,7 @@ Public Class MainForm
         BuildMenu()
         BuildBar()
         Controls.Add(_pageArea)
+        Controls.Add(New Panel With {.Dock = DockStyle.Top, .Height = 1, .BackColor = Theme.Line})
         Controls.Add(_bar)
         Controls.Add(_menu)
 
@@ -82,6 +86,10 @@ Public Class MainForm
     Protected Overrides Sub OnSizeChanged(e As EventArgs)
         MyBase.OnSizeChanged(e)
         If IsHandleCreated AndAlso WindowState <> FormWindowState.Minimized Then FitMenu()
+        ' Nothing is read while the window is down, so it is read at once when it comes back
+        Dim isDown = WindowState = FormWindowState.Minimized
+        If _wasMinimized AndAlso Not isDown AndAlso Visible Then OnRefreshWanted()
+        _wasMinimized = isDown
     End Sub
 
     Private Sub FitMenu()
@@ -134,7 +142,8 @@ Public Class MainForm
         heading.Controls.Add(_subtitle)
         heading.Controls.Add(_title)
         _bar.Controls.Add(heading)
-        _bar.Controls.Add(_stale)
+        _bar.Controls.Add(_refresh)
+        _bar.Controls.Add(New CaptionPanel With {.Dock = DockStyle.Right, .Width = 8})
         _bar.Controls.Add(userHolder)
         _bar.Controls.Add(windowButtons)
 
@@ -204,7 +213,7 @@ Public Class MainForm
         _title.Text = page.Title
         _subtitle.Text = _about(request.Page)
         _menu.SetCurrent(_menuItems(request.Page))
-        ShowStale()
+        ShowFreshness()
         If previous IsNot Nothing Then OnRefreshWanted()
     End Sub
 
@@ -264,7 +273,8 @@ Public Class MainForm
     End Sub
 
     Private Sub OnTimer(sender As Object, e As EventArgs)
-        If WindowState <> FormWindowState.Minimized Then OnRefreshWanted()
+        ' A slow reading must not ask for the next one: the app would never stop reading
+        If WindowState <> FormWindowState.Minimized AndAlso Not _isRefreshing Then OnRefreshWanted()
     End Sub
 
     Private Async Sub OnRefreshWanted()
@@ -278,6 +288,7 @@ Public Class MainForm
             Return
         End If
         _isRefreshing = True
+        _refresh.ShowReading()
         Try
             Do
                 _refreshAgain = False
@@ -285,8 +296,20 @@ Public Class MainForm
             Loop While _refreshAgain AndAlso Not IsDisposed
         Finally
             _isRefreshing = False
+            If Not IsDisposed Then
+                _refresh.ShowDone()
+                PlanNext()
+            End If
         End Try
     End Function
+
+    ' The time counts from the end of this reading, also after a change or F5
+    Private Sub PlanNext()
+        _timer.Interval = If(_lastFailed OrElse _current.RefreshFailed, RetryMs, RefreshMs)
+        If Not _timer.Enabled Then Return
+        _timer.Stop()
+        _timer.Start()
+    End Sub
 
     Private Async Function RefreshOnceAsync() As Task
         If _current IsNot _dashboardPage Then Await _current.RefreshAsync()
@@ -300,7 +323,7 @@ Public Class MainForm
             If IsDisposed Then Return
             _lastFailed = False
             _freshAt = data.AsOf
-            ShowStale()
+            ShowFreshness()
             _menu.SetShopName(data.ShopName)
             Text = $"BakeSync - {data.ShopName}"
             _productionGroup.SetCount(data.InProgress, "in progress")
@@ -316,7 +339,7 @@ Public Class MainForm
             ' Every 30 seconds the same error would only fill the log
             If Not _lastFailed Then AppLog.WriteError("Refresh the dashboard", ex)
             _lastFailed = True
-            ShowStale()
+            ShowFreshness()
             _dashboardPage.ShowRefreshFailed()
         End Try
     End Function
@@ -331,11 +354,17 @@ Public Class MainForm
         If Not IsDisposed AndAlso Visible Then RaiseEvent SignOutRequested()
     End Sub
 
-    ' The dashboard says it in its own banner
-    Private Sub ShowStale()
-        Dim onlyThisPage = Not _lastFailed AndAlso _current.RefreshFailed
-        _stale.Text = If(onlyThisPage, "Could not refresh this page.", If(_freshAt.HasValue, $"Could not refresh. Showing figures from {_freshAt.Value:HH:mm}.", "Could not load."))
-        _stale.Visible = (_lastFailed OrElse onlyThisPage) AndAlso _current IsNot _dashboardPage
+    Private Sub ShowFreshness()
+        If _current Is _dashboardPage AndAlso _lastFailed Then
+            ' The dashboard says from when its figures are
+            _refresh.SetState("Could not refresh", True)
+        ElseIf _lastFailed Then
+            _refresh.SetState(If(_freshAt.HasValue, $"Could not refresh. Showing figures from {_freshAt.Value:HH:mm}.", "Could not load."), True)
+        ElseIf _current.RefreshFailed Then
+            _refresh.SetState("Could not refresh this page.", True)
+        Else
+            _refresh.SetState(If(_freshAt.HasValue, $"Updated {_freshAt.Value:HH:mm}", ""), False)
+        End If
     End Sub
 
     ''' <summary>A message when somebody else completes a production.</summary>

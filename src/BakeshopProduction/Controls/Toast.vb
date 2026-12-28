@@ -119,11 +119,14 @@ Public NotInheritable Class Toast
         Dim ink = If(_kind = ToastKind.Success, Theme.GoodText, If(_kind = ToastKind.Error, Theme.BadText, Theme.Accent))
         Dim glyph = If(_kind = ToastKind.Success, Icons.Check, If(_kind = ToastKind.Error, Icons.Warning, Icons.Info))
         g.Clear(If(_kind = ToastKind.Error, Theme.BadBack, Theme.Surface))
-        Using brush As New SolidBrush(ink)
-            g.FillRectangle(brush, 0, 0, Theme.Px(4), Height)
+        ' The icon in a round spot of its own colour
+        Dim spot = Theme.Px(28)
+        Dim place As New Rectangle(Theme.Px(13), (Height - spot) \ 2, spot, spot)
+        g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+        Using brush As New SolidBrush(If(_kind = ToastKind.Success, Theme.CompletedBack, If(_kind = ToastKind.Error, Theme.CancelledBack, Theme.Selected)))
+            g.FillEllipse(brush, place)
         End Using
-        TextRenderer.DrawText(g, glyph, Theme.IconFont, New Rectangle(Theme.Px(16), 0, Theme.Px(24), Height), ink,
-            Draw.OneLine Or TextFormatFlags.HorizontalCenter)
+        TextRenderer.DrawText(g, glyph, Theme.IconFont, place, ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
         TextRenderer.DrawText(g, _message, Theme.BodyFont, _textBounds, Theme.Text, TextFormatFlags.WordBreak Or TextFormatFlags.NoPrefix)
     End Sub
 

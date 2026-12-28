@@ -57,13 +57,13 @@ Public Class ProductionsPage
         second.Controls.Add(New Panel With {.Dock = DockStyle.Right, .Width = 8})
         second.Controls.Add(_last)
 
-        _grid.AddTextColumn(NameOf(ProductionOrder.ProductionNo), "Production no.", 17)
+        _grid.AddTextColumn(NameOf(ProductionOrder.ProductionNo), "Production no.", 17).MinimumWidth = Theme.Px(104)
         _grid.AddDrawnColumn(NameOf(ProductionOrder.Product), "Product", 24)
-        _grid.AddTextColumn(NameOf(ProductionOrder.TypeName), "Type", 17)
-        _grid.AddDrawnColumn(NameOf(ProductionOrder.Status), "Status", 16)
-        _grid.AddDrawnColumn(NameOf(ProductionOrder.Produced), "Good pieces", 18)
+        _grid.AddTextColumn(NameOf(ProductionOrder.TypeName), "Type", 16)
+        _grid.AddDrawnColumn(NameOf(ProductionOrder.Status), "Status", 18).MinimumWidth = Theme.Px(110)
+        _grid.AddDrawnColumn(NameOf(ProductionOrder.Produced), "Good pieces", 17).MinimumWidth = Theme.Px(112)
         _grid.AddTextNumberColumn(NameOf(ProductionOrder.PlannedText), "Planned", 11)
-        _grid.AddTextColumn(NameOf(ProductionOrder.ScheduledText), "Scheduled", 16)
+        _grid.AddTextColumn(NameOf(ProductionOrder.ScheduledText), "Scheduled", 16).MinimumWidth = Theme.Px(104)
         _grid.HideWhenNarrow(NameOf(ProductionOrder.PlannedText), 860)
         _grid.HideWhenNarrow(NameOf(ProductionOrder.TypeName), 700)
         Dim side As New Panel With {.Dock = DockStyle.Right, .Width = 336, .Padding = New Padding(16, 0, 0, 0)}

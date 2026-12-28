@@ -86,6 +86,7 @@ Public Class BomPage
         ResumeLayout(True)
 
         _grid.Loading = True
+        _note.SetNote(NoteKind.Info, "")
         AddHandler _search.TextChanged, Sub() FillList()
         AddHandler _products.SelectedIndexChanged, Sub() If Not _isFilling Then ShowRecipe()
         AddHandler _newButton.Click, AddressOf OnNewProduction

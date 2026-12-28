@@ -115,8 +115,13 @@ Public Class FilterChips
             g.Clear(Parent.BackColor)
             g.SmoothingMode = SmoothingMode.AntiAlias
             Dim fill = If(_isChosen, Theme.Accent, If(_hover, Theme.Selected, Theme.Surface))
-            Using path = Draw.RoundedPath(New RectangleF(0.5F, 0.5F, Width - 2, Height - 2), Height / 2.0F), brush As New SolidBrush(fill)
-                g.FillPath(brush, path)
+            Using path = Draw.RoundedPath(New RectangleF(0.5F, 0.5F, Width - 2, Height - 2), Height / 2.0F), brush As New SolidBrush(fill), edge As New Pen(Theme.Line)
+                If _isChosen Then
+                    Draw.Fade(g, path, ClientRectangle, Theme.AccentLight, Theme.Accent)
+                Else
+                    g.FillPath(brush, path)
+                    g.DrawPath(edge, path)
+                End If
             End Using
             If Focused AndAlso ShowFocusCues Then
                 Using path = Draw.RoundedPath(New RectangleF(3, 3, Width - 7, Height - 7), Height / 2.0F), pen As New Pen(If(_isChosen, Theme.OnAccent, Theme.Accent), Theme.Px(2))
@@ -129,7 +134,7 @@ Public Class FilterChips
             TextRenderer.DrawText(g, Text, font, New Rectangle(Theme.Px(14), 0, textWidth + 2, Height), ink, Draw.OneLine)
             If _count <> "" Then
                 TextRenderer.DrawText(g, _count, Theme.SmallFont, New Rectangle(Theme.Px(14) + textWidth + Theme.Px(8), 0, Width, Height),
-                    If(_isChosen, Theme.Mark, Theme.Muted), Draw.OneLine)
+                    If(_isChosen, Theme.OnAccent, Theme.Muted), Draw.OneLine)
             End If
         End Sub
     End Class

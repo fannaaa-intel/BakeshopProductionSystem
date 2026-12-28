@@ -316,7 +316,7 @@ In a page: `Await` the service, set `Working = True` on the button while waiting
 
 **Errors and log.** `AppErrors` is the only place that decides what the user reads. A `BusinessException` is shown as it is. Everything else is written to the log, and the user reads "This did not work. Nothing was changed. Try again, or ask your administrator." The log is in `%LocalAppData%\Bakeshop\Logs`, one file a day, kept for 30 days. Passwords are removed before writing.
 
-**Pages.** Every page inherits `AppPage`. `MainForm` calls `RefreshAsync` on the open page when it opens, after a change, every 30 seconds and with F5. A page only writes `LoadAsync`, and calls `TellDataChanged` after it saved something. `AppGrid.SetRows` keeps the selected row and the scroll place, and lights up what changed.
+**Pages.** Every page inherits `AppPage`. `MainForm` calls `RefreshAsync` on the open page when it opens, after a change, every 30 seconds, when the window comes back from the taskbar and with F5. The 30 seconds count from the end of a reading. After a failure it is 5 seconds. The timer never asks while a reading still runs, or a slow server would keep the app reading without end. `RefreshSign` in the top bar shows it. A page only writes `LoadAsync`, and calls `TellDataChanged` after it saved something. `AppGrid.SetRows` keeps the selected row and the scroll place, and lights up what changed. It also sorts by the clicked header: `SortKey` reads numbers and dates back from the finished words. `SortBy` names another property to sort by, and `CanSort = False` is for a table that shows only the newest rows.
 
 ## 9. Web pages in the app
 

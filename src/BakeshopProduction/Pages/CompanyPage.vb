@@ -56,17 +56,31 @@ Public Class CompanyPage
 
     ' The refresh every 30 seconds must not write over what somebody types
     Protected Overrides Async Function LoadAsync() As Task
-        If _loaded IsNot Nothing Then Return
+        If IsTyping OrElse _save.Working Then Return
         Dim company = Await _settings.GetCompanyAsync()
-        If IsDisposed Then Return
+        If IsDisposed OrElse IsTyping OrElse _save.Working Then Return
+        Dim isFirst = _loaded Is Nothing
         _loaded = company
-        _shopName.Text = company.ShopName
-        _address.Text = company.Address
-        _contact.Text = company.ContactNo
-        _email.Text = company.Email
+        SetText(_shopName, company.ShopName)
+        SetText(_address, company.Address)
+        SetText(_contact, company.ContactNo)
+        SetText(_email, company.Email)
         _save.Enabled = True
-        _note.SetNote(NoteKind.Info, "")
+        If isFirst Then _note.SetNote(NoteKind.Info, "")
     End Function
+
+    ''' <summary>Something in the boxes is not saved yet.</summary>
+    Private ReadOnly Property IsTyping As Boolean
+        Get
+            Return _loaded IsNot Nothing AndAlso (_shopName.Text <> _loaded.ShopName OrElse _address.Text <> _loaded.Address OrElse
+                _contact.Text <> _loaded.ContactNo OrElse _email.Text <> _loaded.Email)
+        End Get
+    End Property
+
+    ' Writing the same words again would move the cursor to the start
+    Private Shared Sub SetText(box As AppTextBox, words As String)
+        If box.Text <> words Then box.Text = words
+    End Sub
 
     Protected Overrides Sub ShowLoadFailed(message As String)
         _note.SetNote(NoteKind.Bad, message)
@@ -77,8 +91,11 @@ Public Class CompanyPage
         _save.Working = True
         _note.SetNote(NoteKind.Bad, "")
         Try
-            Await _settings.SaveCompanyAsync(New CompanyInfo With {.ShopName = _shopName.Text, .Address = _address.Text, .ContactNo = _contact.Text, .Email = _email.Text})
+            Dim typed As New CompanyInfo With {.ShopName = _shopName.Text, .Address = _address.Text, .ContactNo = _contact.Text, .Email = _email.Text}
+            Await _settings.SaveCompanyAsync(typed)
             If IsDisposed Then Return
+            _loaded = typed
+            _save.Working = False
             Toast.Show(Me, ToastKind.Success, "Company information saved")
             TellDataChanged()
         Catch ex As Exception

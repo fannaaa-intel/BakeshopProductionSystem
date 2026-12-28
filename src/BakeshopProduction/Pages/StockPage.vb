@@ -48,10 +48,11 @@ Public Class StockPage
         top.Controls.Add(_search)
 
         _grid.AddDrawnColumn(NameOf(StockLot.Item), "Item", 26)
-        _grid.AddTextColumn(NameOf(StockLot.LotNo), "Lot", 17)
+        _grid.AddTextColumn(NameOf(StockLot.LotNo), "Lot", 17).MinimumWidth = Theme.Px(104)
         _grid.AddTextNumberColumn(NameOf(StockLot.OnHandText), "On hand", 17)
-        _grid.AddTextColumn(NameOf(StockLot.ExpiryText), "Expires", 21)
-        _grid.AddDrawnColumn(NameOf(StockLot.State), "Days left", 19)
+        _grid.AddTextColumn(NameOf(StockLot.ExpiryText), "Expires", 18).MinimumWidth = Theme.Px(100)
+        _grid.AddDrawnColumn(NameOf(StockLot.State), "Days left", 19).MinimumWidth = Theme.Px(118)
+        _grid.SortBy(NameOf(StockLot.State), NameOf(StockLot.DaysLeft))
 
         Dim head As New Panel With {.Height = 64}
         Dim words As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(14, 4, 0, 0)}

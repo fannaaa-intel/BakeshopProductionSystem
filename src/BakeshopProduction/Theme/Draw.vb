@@ -46,6 +46,63 @@ Public NotInheritable Class Draw
         g.SmoothingMode = old
     End Sub
 
+    ''' <summary>Room below a card for its shadow.</summary>
+    Public Shared ReadOnly Property ShadowSize As Integer
+        Get
+            Return Theme.Px(3)
+        End Get
+    End Property
+
+    ''' <summary>A soft shadow under a card. The card is drawn over it and ends ShadowSize above the bounds.</summary>
+    Public Shared Sub Shadow(g As Graphics, bounds As Rectangle, radius As Integer)
+        Dim old = g.SmoothingMode
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        For i = ShadowSize To 1 Step -1
+            Using path = RoundedPath(New RectangleF(bounds.X + 0.5F, bounds.Y + i, bounds.Width - 1, bounds.Height - ShadowSize - 0.5F), radius),
+                  brush As New SolidBrush(Color.FromArgb(11, Theme.Side))
+                g.FillPath(brush, path)
+            End Using
+        Next
+        g.SmoothingMode = old
+    End Sub
+
+    ''' <summary>A white card with a thin edge that lies a little above the page.</summary>
+    Public Shared Sub Card(g As Graphics, bounds As Rectangle, radius As Integer, fill As Color)
+        Shadow(g, bounds, radius)
+        Box(g, New Rectangle(bounds.X, bounds.Y, bounds.Width, bounds.Height - ShadowSize), radius, fill, Theme.Line)
+    End Sub
+
+    ''' <summary>Fills a shape with a colour that runs softly into another one, from top to bottom.</summary>
+    Public Shared Sub Fade(g As Graphics, path As GraphicsPath, bounds As Rectangle, top As Color, bottom As Color)
+        If bounds.Width <= 0 OrElse bounds.Height <= 0 Then Return
+        ' One pixel more above and below, or the brush would start again at the edge
+        Using brush As New LinearGradientBrush(New Rectangle(bounds.X, bounds.Y - 1, bounds.Width, bounds.Height + 2), top, bottom, LinearGradientMode.Vertical)
+            g.FillPath(brush, path)
+        End Using
+    End Sub
+
+    ''' <summary>Two arrows in a circle, turned by this angle. Half a turn looks the same as none.</summary>
+    Public Shared Sub LoopIcon(g As Graphics, center As PointF, radius As Single, angle As Single, ink As Color)
+        Dim place = g.Save()
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        g.TranslateTransform(center.X, center.Y)
+        g.RotateTransform(angle)
+        Dim head = radius * 0.6F
+        Using pen As New Pen(ink, Math.Max(1.5F, radius * 0.24F)) With {.StartCap = LineCap.Round}, brush As New SolidBrush(ink)
+            For half = 1 To 2
+                g.DrawArc(pen, -radius, -radius, radius * 2, radius * 2, -170, 125)
+                ' The point of the arrow, where the arc ends
+                Dim turn = g.Save()
+                g.RotateTransform(-45)
+                g.TranslateTransform(radius, 0)
+                g.FillPolygon(brush, {New PointF(-head, 0), New PointF(head, 0), New PointF(0, head * 1.25F)})
+                g.Restore(turn)
+                g.RotateTransform(180)
+            Next
+        End Using
+        g.Restore(place)
+    End Sub
+
     ''' <summary>A box to type in. The one in use has a strong blue edge.</summary>
     Public Shared Sub InputBox(g As Graphics, bounds As Rectangle, isInUse As Boolean)
         Box(g, bounds, Theme.Px(Theme.ButtonRadius), Theme.Surface, If(isInUse, Theme.Accent, Theme.InputLine))
@@ -56,10 +113,24 @@ Public NotInheritable Class Draw
 
     Public Shared Function PillSize(text As String) As Size
         Dim textSize = Measure(text, Theme.SmallStrongFont)
-        Return New Size(textSize.Width + Theme.Px(20), Theme.Px(23))
+        Return New Size(textSize.Width + Theme.Px(30), Theme.Px(23))
     End Function
 
-    ''' <summary>A fully round status label.</summary>
+    ''' <summary>A status label: a dot and the word, in the colour of the status. PillSize gives its size.</summary>
+    Public Shared Sub StatusLabel(g As Graphics, bounds As Rectangle, text As String, colors As StatusColorPair)
+        Pill(g, bounds, "", colors)
+        Dim dot = Theme.Px(6)
+        Dim old = g.SmoothingMode
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        Using brush As New SolidBrush(colors.Text)
+            g.FillEllipse(brush, bounds.X + Theme.Px(9), bounds.Y + (bounds.Height - dot) / 2.0F - 0.5F, dot, dot)
+        End Using
+        g.SmoothingMode = old
+        Dim left = bounds.X + Theme.Px(20)
+        TextRenderer.DrawText(g, text, Theme.SmallStrongFont, New Rectangle(left, bounds.Y, bounds.Right - left - Theme.Px(4), bounds.Height), colors.Text, OneLine)
+    End Sub
+
+    ''' <summary>A fully round label.</summary>
     Public Shared Sub Pill(g As Graphics, bounds As Rectangle, text As String, colors As StatusColorPair)
         If colors.Back.A > 0 Then
             Dim old = g.SmoothingMode
@@ -85,7 +156,8 @@ Public NotInheritable Class Draw
         If part > 0 Then
             ' Never narrower than its round ends, so a small start is still visible
             Dim done As New RectangleF(full.X, full.Y, Math.Max(full.Height, CSng(full.Width * part)), full.Height)
-            Using path = RoundedPath(done, done.Height / 2), brush As New SolidBrush(Theme.Accent)
+            Using path = RoundedPath(done, done.Height / 2),
+                  brush As New LinearGradientBrush(New RectangleF(done.X - 1, done.Y, done.Width + 2, done.Height), Theme.AccentLight, Theme.Accent, LinearGradientMode.Horizontal)
                 g.FillPath(brush, path)
             End Using
         End If

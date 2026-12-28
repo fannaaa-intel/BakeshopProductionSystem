@@ -27,6 +27,7 @@
 | 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
 | 11 | Stock management and the client's products | **Done**, version 1.2.0. Waits for: the client's own recipes, shelf life and low-stock levels |
 | 12 | Logos of the shop and the system | **Done**, version 1.3.0 |
+| 13 | Automatic refresh with a sign, and a finer look | **Done**, version 1.4.0. Waits for: your look at it |
 
 **Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
@@ -50,6 +51,7 @@
 
 | R14 | Stock management | Stock management | 11 | Staff put stock in, take it out with a reason, correct a wrong count, and see the history of one item, for products and ingredients on one page |
 | R15 | Logos and shop name | Sign in, side menu, About | 12 | People see at once whose shop it is (CJTEN'S Bakeshop) and which system it is (BakeSync) |
+| R16 | Automatic refresh that can be seen | Every page after sign-in | 13 | Turning arrows show that the page is being read, and the time of the last update stands beside them. Nobody has to click anything |
 
 R9 to R13 come from the client's picture that their adviser approved, received on 28 December 2026. The features follow the picture. The theme stays Blueberry. R14, the product names, the prices and the photos came from the client later on the same day.
 
@@ -62,7 +64,7 @@ These apply to every phase.
 | Standard | What it means here |
 |---|---|
 | Live data | Nothing on screen is typed into the code. Every number, name and list comes from the database |
-| Stays fresh | Lists and the dashboard refresh after each action, every 30 seconds, and with F5 |
+| Stays fresh | Every page refreshes by itself: after each action, every 30 seconds, and when the window comes back from the taskbar. After a failure it tries again every 5 seconds. F5 still works |
 | Roles | Administrator, Production Staff, Viewer. Checked in the service, not only by hiding buttons |
 | Audit trail | Every status change, count and stock movement keeps who and when |
 | Safe sign-in | Hashed passwords, 5 wrong tries lock the user for 15 minutes, the app locks after 15 minutes idle |
@@ -218,6 +220,20 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 **Demo:** open the app and look at the sign-in page, sign in and look at the menu, then open About from your name at the top right.
 
+### Phase 13: Automatic refresh with a sign, and a finer look (R16)
+*Asked for on 28 December 2026: refresh by itself on every screen, a turning icon while it does, no button to press, and a more modern look.*
+
+- [x] Turning arrows in the top bar of every page, then "Updated 14:32". It is a sign, not a button
+- [x] Company information refreshes too, but never over words that are typed and not saved
+- [x] Reads at once when the window comes back from the taskbar. After a failure it tries again every 5 seconds
+- [x] A click on a table header sorts: up, down, and back. Not on Stock movements and System logs: they show only the newest lines
+- [x] New look: menu, cards, buttons, filters, status labels, table headers, messages, the four figures of the dashboard, sign-in page
+- [x] Narrow window: numbers, dates and statuses of orders, productions and lots are not cut off
+- [x] Tests T45 to T52 run, version 1.4.0, Release build
+- [ ] Look at it once at a real 125% display setting
+
+**Demo:** sign in and wait 30 seconds on any page without touching anything: the arrows turn and the time changes. Then click a header in Orders.
+
 ### A phase is finished when
 1. Its boxes are ticked and its demo works on fresh sample data.
 2. The build has no errors or warnings.
@@ -258,7 +274,7 @@ To see one material taken from two lots, open the movements of PRD-000005: flour
 
 For the members assigned to test Production. Reset to fresh sample data first. For T35 to T41 import `6_client_products.sql` too.
 
-T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. T35 to T41 are for version 1.2.0, and T42 to T44 for version 1.3.0, also on that day, on a copy of the real data. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
+T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. T35 to T41 are for version 1.2.0, and T42 to T44 for version 1.3.0, also on that day, on a copy of the real data. T45 to T52 are for version 1.4.0, on the same day, on a separate test server with fresh sample data. In T45 the 30 seconds were shortened; T46 waits for the real time. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
@@ -306,6 +322,14 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T42 | Open the sign-in page from 1000 x 640 up to 2560 x 1400, with an error message | Both logos show, nothing overlaps or is cut off | Passed at 7 sizes, two of them at 125% and 150%. The sizes were imitated inside the page, not on a real display. The first try found the logos touching in the smallest window. It is repaired |
 | T43 | Sign in and look at the menu and the window title, wide and narrow | Cake and shop name; only the cake when narrow | Passed |
 | T44 | Open About | Both logos, the version and the photo credits | Passed |
+| T45 | Open each of the 15 pages and touch nothing | The arrows turn, the page is read, then "Updated" and the time | Passed on all 15 pages |
+| T46 | Wait on a page with a watch | The next refresh comes after about 30 seconds | Passed, 29.4 seconds |
+| T47 | Somebody else takes an order while Orders is open | The order appears by itself | Passed |
+| T48 | The database cannot be reached, then it is back | The rows stay, the top bar says so, it tries every 5 seconds and goes on by itself | Passed. The first try found a mistake here (a slow reading asked for the next one without end). It is repaired |
+| T49 | Type in Company information while somebody else changes it | The typed words stay. After saving it refreshes again | Passed |
+| T50 | Sort orders, productions, lots and products by number, date and days left | Right order both ways, the third click brings the old order back, the chosen row stays, and a refresh keeps the order | Passed on 8 columns |
+| T51 | Bring the window back from the taskbar | It reads at once | Passed |
+| T52 | Look at the 15 pages, 7 small windows and the sign-in page. Also 7 pages in a window of 1024 x 700, and the main pages as staff and as viewer | Nothing overlaps, no number is cut off | Passed on pictures, up to 1386 x 788. The first tries found cut-off text on the dashboard and in the narrow tables. It is repaired. Larger screens and a real 125% setting were not tested |
 
 ## 7. Decisions
 
@@ -337,6 +361,7 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | Computers | One |
 | Deadline | Not set |
 | Logos | Both logos of the client. BakeSync is the system, CJTEN'S Bakeshop is the shop |
+| Refresh | By itself, with a sign that turns. No button for it |
 | Shop name | CJTEN'S Bakeshop. An administrator can change it in Settings, Company information. The logos are pictures and do not change with it |
 
 ## 8. Not in this version

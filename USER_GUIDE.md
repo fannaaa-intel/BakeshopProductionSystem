@@ -27,7 +27,11 @@ Five wrong tries lock your username for 15 minutes. If you leave the computer fo
 | **Reports** | | What happened in these days? |
 | **Settings** | See "For the administrator" | Only the administrator sees this |
 
-All pages update by themselves. A row that lights up has just changed.
+All pages update by themselves, every 30 seconds. You do not have to press anything. At the top right two arrows turn while the page is read, and then you see the time, for example **Updated 14:32**. A row that lights up has just changed.
+
+If it says **Could not refresh**, the app tries again by itself every 5 seconds. Tell your administrator if it stays.
+
+**To sort a table,** click the name of a column. Click again for the other way round, and once more for the usual order. Stock movements and System logs are always newest first.
 
 ## One bake, from start to end
 

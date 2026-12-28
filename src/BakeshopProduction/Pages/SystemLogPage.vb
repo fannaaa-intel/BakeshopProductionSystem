@@ -44,6 +44,8 @@ Public Class SystemLogPage
         _grid.AddTextColumn(NameOf(LogRow.Action), "What", 21)
         _grid.AddTextColumn(NameOf(LogRow.Detail), "Details", 45)
         _grid.HideSelection()
+        ' Always newest first: the table shows only the newest ones
+        _grid.CanSort = False
         Controls.Add(_grid)
         Controls.Add(_count)
         Controls.Add(days)

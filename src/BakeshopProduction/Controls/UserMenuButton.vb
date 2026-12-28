@@ -57,10 +57,11 @@ Public Class UserMenuButton
         TextRenderer.DrawText(g, Icons.ChevronDown, Theme.WindowIconFont, chevron, Theme.BarMuted, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
         Dim size = Theme.Px(36)
         Dim circle As New Rectangle(chevron.Left - Theme.Px(8) - size, (Height - size) \ 2, size, size)
-        Using brush As New SolidBrush(Theme.Selected)
-            g.FillEllipse(brush, circle)
+        Using path As New GraphicsPath()
+            path.AddEllipse(circle)
+            Draw.Fade(g, path, circle, Theme.AccentLight, Theme.Accent)
         End Using
-        TextRenderer.DrawText(g, _initials, Theme.SmallStrongFont, circle, Theme.AccentText, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
+        TextRenderer.DrawText(g, _initials, Theme.SmallStrongFont, circle, Theme.OnAccent, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
 
         Dim textRight = circle.Left - Theme.Px(10)
         Dim half = Height \ 2

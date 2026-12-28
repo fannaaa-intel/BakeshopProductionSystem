@@ -47,6 +47,8 @@ Public Class StockMovementsPage
         _grid.AddTextColumn(NameOf(StockMovement.Reason), "Production or reason", 16)
         _grid.AddTextColumn(NameOf(StockMovement.MovedBy), "Recorded by", 17)
         _grid.HideWhenNarrow(NameOf(StockMovement.ExpiryText), 1050)
+        ' Always newest first: the table shows only the newest ones
+        _grid.CanSort = False
         Controls.Add(_grid)
         Controls.Add(_count)
         Controls.Add(top)

@@ -77,7 +77,7 @@ Public Structure StatusValue
 End Structure
 
 ''' <summary>The one table of the app: a header band, a thin line under each row, whole row selected, read-only.
-''' Draws status pills and progress bars, and has empty, loading and "just changed" states.</summary>
+''' Draws status pills and progress bars, sorts when a header is clicked, and has empty, loading and "just changed" states.</summary>
 Public Class AppGrid
     Inherits DataGridView
 
@@ -101,6 +101,12 @@ Public Class AppGrid
     Private _known As Dictionary(Of Integer, String)
     Private _window As Form
     Private ReadOnly _hint As New ToolTip()
+    ' The column that gives the order, or nothing for the order of the page
+    Private _sortColumn As String = ""
+    Private _isSortedDown As Boolean
+    Private _hoverHeader As Integer = -1
+    Private _sortAgain As Action
+    Private ReadOnly _sortValues As New Dictionary(Of String, String)
 
     ''' <summary>The button under the empty message was clicked.</summary>
     Public Event EmptyActionClick As EventHandler
@@ -132,8 +138,8 @@ Public Class AppGrid
         ColumnHeadersHeight = Theme.Px(Theme.HeaderHeight)
         RowTemplate.Height = Theme.Px(Theme.RowHeight)
         ColumnHeadersDefaultCellStyle = New DataGridViewCellStyle With {
-            .BackColor = Theme.Head, .ForeColor = Theme.Muted, .Font = Theme.SmallStrongFont,
-            .SelectionBackColor = Theme.Head, .SelectionForeColor = Theme.Muted,
+            .BackColor = Theme.TableHead, .ForeColor = Theme.Muted, .Font = Theme.SmallStrongFont,
+            .SelectionBackColor = Theme.TableHead, .SelectionForeColor = Theme.Muted,
             .Alignment = DataGridViewContentAlignment.MiddleLeft, .Padding = New Padding(sidePadding, 0, sidePadding, 0),
             .WrapMode = DataGridViewTriState.False}
         DefaultCellStyle = New DataGridViewCellStyle With {
@@ -204,6 +210,55 @@ Public Class AppGrid
         Return column
     End Function
 
+    ' ---------- The order of the rows ----------
+
+    ''' <summary>False for a table that shows only a part of all rows: sorting that part would look like the whole.</summary>
+    Public Property CanSort As Boolean = True
+
+    ''' <summary>Sorts a column by another value than the words it shows, for example the days left.</summary>
+    Public Sub SortBy(propertyName As String, valueProperty As String)
+        _sortValues(propertyName) = valueProperty
+    End Sub
+
+    ' First click up, second click down, third click back to the order of the page
+    Protected Overrides Sub OnColumnHeaderMouseClick(e As DataGridViewCellMouseEventArgs)
+        MyBase.OnColumnHeaderMouseClick(e)
+        If Not CanSort OrElse e.Button <> MouseButtons.Left OrElse Rows.Count = 0 Then Return
+        Dim name = Columns(e.ColumnIndex).DataPropertyName
+        If name <> _sortColumn Then
+            _sortColumn = name
+            _isSortedDown = False
+        ElseIf Not _isSortedDown Then
+            _isSortedDown = True
+        Else
+            _sortColumn = ""
+            _isSortedDown = False
+        End If
+        _sortAgain?.Invoke()
+        ScrollToRow(0)
+        Invalidate()
+    End Sub
+
+    ' A report brings its own columns. The order belongs to the old ones.
+    Protected Overrides Sub OnColumnRemoved(e As DataGridViewColumnEventArgs)
+        MyBase.OnColumnRemoved(e)
+        If e.Column.DataPropertyName = _sortColumn Then _sortColumn = ""
+        _hoverHeader = -1
+    End Sub
+
+    Private Function InOrder(Of T)(items As List(Of T)) As List(Of T)
+        If _sortColumn = "" OrElse Not CanSort Then Return items
+        Dim from = _sortColumn
+        If _sortValues.ContainsKey(from) Then from = _sortValues(from)
+        Dim reader = GetType(T).GetProperty(from)
+        If reader Is Nothing Then Return items
+        Dim keyed = items.Select(Function(item) New KeyValuePair(Of T, SortKey)(item, SortKey.Of(reader.GetValue(item)))).ToList()
+        ' What is empty stays at the end in both directions
+        Dim filled = keyed.Where(Function(k) Not k.Value.IsEmpty)
+        Dim sorted = If(_isSortedDown, filled.OrderByDescending(Function(k) k.Value), filled.OrderBy(Function(k) k.Value))
+        Return sorted.Concat(keyed.Where(Function(k) k.Value.IsEmpty)).Select(Function(k) k.Key).ToList()
+    End Function
+
     ' ---------- Empty, loading, just changed ----------
 
     ''' <summary>What to say when there are no rows, with an optional button.</summary>
@@ -234,6 +289,9 @@ Public Class AppGrid
     ''' <summary>Shows new rows and keeps the selected row and the scroll place. Rows that are new or look different light up.
     ''' look gives everything that matters in one text. Nothing happens if all rows are the same.</summary>
     Public Sub SetRows(Of T)(items As List(Of T), keyOf As Func(Of T, Integer), look As Func(Of T, String), Optional selectKey As Integer = 0)
+        Dim unsorted = items
+        _sortAgain = Sub() SetRows(unsorted, keyOf, look)
+        items = InOrder(items)
         Dim looks = items.ToDictionary(keyOf, look)
         Dim isSame = _known IsNot Nothing AndAlso DataSource IsNot Nothing AndAlso _known.Count = looks.Count AndAlso
             DirectCast(DataSource, IEnumerable(Of T)).Select(keyOf).SequenceEqual(looks.Keys) AndAlso
@@ -317,12 +375,22 @@ Public Class AppGrid
     Protected Overrides Sub OnCellMouseEnter(e As DataGridViewCellEventArgs)
         MyBase.OnCellMouseEnter(e)
         SetHover(e.RowIndex)
+        SetHoverHeader(If(e.RowIndex < 0 AndAlso CanSort AndAlso Rows.Count > 0, e.ColumnIndex, -1))
         ShowHint(e)
+    End Sub
+
+    ' A header that can be clicked says so
+    Private Sub SetHoverHeader(column As Integer)
+        If column = _hoverHeader Then Return
+        _hoverHeader = column
+        Cursor = If(column >= 0, Cursors.Hand, Cursors.Default)
+        Invalidate(New Rectangle(0, 0, Width, ColumnHeadersHeight))
     End Sub
 
     Protected Overrides Sub OnMouseLeave(e As EventArgs)
         MyBase.OnMouseLeave(e)
         SetHover(-1)
+        SetHoverHeader(-1)
         SetThumbHot(False)
         _hint.Hide(Me)
     End Sub
@@ -538,7 +606,9 @@ Public Class AppGrid
             Dim colors = Theme.StatusColors(status.Code)
             ' On the blue of the chosen row, a soft blue or grey label would disappear
             If colors.Back.A > 0 AndAlso e.State.HasFlag(DataGridViewElementStates.Selected) AndAlso e.CellStyle.SelectionBackColor <> Theme.Surface Then colors = New StatusColorPair(Theme.Surface, colors.Text)
-            Draw.Pill(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - pill.Height) \ 2, Math.Min(pill.Width, space.Width), pill.Height), status.Name, colors)
+            ' In a narrow column it may use the empty room before the next one
+            Dim room = space.Width + e.CellStyle.Padding.Right - Theme.Px(2)
+            Draw.StatusLabel(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - pill.Height) \ 2, Math.Min(pill.Width, room), pill.Height), status.Name, colors)
         ElseIf TypeOf e.Value Is SignedValue Then
             Dim change = DirectCast(e.Value, SignedValue)
             e.PaintBackground(e.CellBounds, True)
@@ -566,14 +636,25 @@ Public Class AppGrid
     End Sub
 
     ' Drawn here so the title lines up with the cells below, with no lines between columns
-    Private Shared Sub DrawHeader(e As DataGridViewCellPaintingEventArgs)
+    Private Sub DrawHeader(e As DataGridViewCellPaintingEventArgs)
         Dim bounds = e.CellBounds
-        Using back As New SolidBrush(Theme.Head)
+        Using back As New SolidBrush(Theme.TableHead), pen As New Pen(Theme.Line)
             e.Graphics.FillRectangle(back, bounds)
+            e.Graphics.DrawLine(pen, bounds.Left, bounds.Bottom - 1, bounds.Right - 1, bounds.Bottom - 1)
         End Using
+        Dim isSorted = _sortColumn <> "" AndAlso Columns(e.ColumnIndex).DataPropertyName = _sortColumn
         Dim alignRight = e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
-        TextRenderer.DrawText(e.Graphics, Convert.ToString(e.Value), Theme.SmallStrongFont, ContentBounds(e), Theme.Muted,
+        Dim space = ContentBounds(e)
+        Dim words = Convert.ToString(e.Value)
+        TextRenderer.DrawText(e.Graphics, words, Theme.SmallStrongFont, space, If(isSorted, Theme.AccentText, If(e.ColumnIndex = _hoverHeader, Theme.Text, Theme.Muted)),
             Draw.OneLine Or If(alignRight, TextFormatFlags.Right, TextFormatFlags.Left))
+        If Not isSorted Then Return
+        ' Beside the words, in the empty room between two columns
+        Dim size = Theme.Px(10)
+        Dim wide = Math.Min(space.Width, Draw.Measure(words, Theme.SmallStrongFont).Width)
+        Dim left = If(alignRight, space.Right + Theme.Px(1), Math.Min(space.X + wide + Theme.Px(4), bounds.Right - size))
+        TextRenderer.DrawText(e.Graphics, If(_isSortedDown, Icons.ChevronDown, Icons.ChevronUp), Theme.WindowIconFont,
+            New Rectangle(left, bounds.Y, size, bounds.Height), Theme.AccentText, Draw.OneLine)
     End Sub
 
     ' Same reason: the standard drawing adds a few pixels of its own beside the text
@@ -630,12 +711,18 @@ Public Class AppGrid
     Private Sub DrawRoundBorder(g As Graphics)
         g.SmoothingMode = SmoothingMode.AntiAlias
         Dim radius = Theme.Px(Theme.PanelRadius)
-        Dim bounds As New RectangleF(0.5F, 0.5F, Width - 1, Height - 1)
+        Dim bounds As New RectangleF(0.5F, 0.5F, Width - 1, Height - Draw.ShadowSize - 1)
         Using path = Draw.RoundedPath(bounds, radius), outside As New GraphicsPath(),
               back As New SolidBrush(If(Parent Is Nothing, Theme.Back, Parent.BackColor)), edge As New Pen(Theme.Line)
             outside.AddRectangle(New RectangleF(-1, -1, Width + 2, Height + 2))
             outside.AddPath(path, False)
             g.FillPath(back, outside)
+            ' The shadow only shows around the table, never over its rows
+            Dim before = g.Save()
+            g.SetClip(outside, CombineMode.Intersect)
+            Draw.Shadow(g, ClientRectangle, radius)
+            g.Restore(before)
+            g.SmoothingMode = SmoothingMode.AntiAlias
             g.DrawPath(edge, path)
         End Using
         g.SmoothingMode = SmoothingMode.Default

@@ -35,6 +35,6 @@ Public Class StatusPill
 
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         e.Graphics.Clear(If(Parent Is Nothing, Theme.Surface, Parent.BackColor))
-        If Text <> "" Then Draw.Pill(e.Graphics, ClientRectangle, Text, Theme.StatusColors(_code))
+        If Text <> "" Then Draw.StatusLabel(e.Graphics, ClientRectangle, Text, Theme.StatusColors(_code))
     End Sub
 End Class

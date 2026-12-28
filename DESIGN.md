@@ -10,22 +10,24 @@
 2. **Show stock before it changes.** Nobody completes a production without seeing before, deduct and after.
 3. **Say what is wrong and what to do.** "Cocoa powder is short" and not "Error".
 4. **Same place, every screen.** Menu left, title top, main button top right.
-5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change. Nothing blinks or loops for decoration, except the pattern on the login.
-6. **Like a modern web page.** White cards with a thin soft edge on a light page, a soft band behind table headers, a thin line under each row. The strong border is only for a box to type in, and it turns blue while in use.
+5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change, the arrows turn while a page is read. Nothing blinks or loops for decoration, except the pattern on the login.
+6. **Like a modern web page.** White cards with a thin soft edge and a soft shadow on a light page, a soft band behind table headers, a thin line under each row. The strong border is only for a box to type in, and it turns blue while in use.
 7. **Real data only.** No sample numbers or names in the code.
 
 ## 2. Blueberry colours
 
 | Token | Use | Colour |
 |---|---|---|
-| Side | Side menu | `#252C55` |
+| Side | Side menu, at the top | `#252C55` |
+| SideDeep | Side menu, at the bottom | `#1A1F42` |
 | SideText | Menu text | `#C9CEE6` |
 | SideOn | Current menu item | `#3A4480` |
 | SideOnText | Current menu text | `#FFFFFF` |
-| Mark | 4 px marker, note edge | `#9DB0FF` |
+| Mark | 3 px marker, note edge | `#9DB0FF` |
 | Bar | Top bar | `#FFFFFF` |
 | BarText | Page title | `#20233A` |
 | BarMuted | Role under the name | `#585D78` |
+| AccentLight | Top of a main button and of the chosen filter: it runs into Accent | `#5468D4` |
 | Accent | Main button, progress | `#3B4DAE` |
 | AccentHover | Main button, mouse over | `#303F91` |
 | AccentPressed | Main button, mouse down | `#283580` |
@@ -37,6 +39,7 @@
 | InputLine | Border of a text box, scroll bar under the mouse | `#9AA3AC` |
 | ScrollThumb | Scroll bar | `#BFC4DA` |
 | Head | Empty bun, loading rows, button under the mouse | `#E9EBF6` |
+| TableHead | Band behind table headers | `#F7F8FD` |
 | Selected | Selected row | `#DFE3F7` |
 | Track | Empty part of a progress bar | `#DDE1E5` |
 | Text | Main text | `#20233A` |
@@ -60,6 +63,8 @@ Two bread colours are only for bread shapes: the login pattern and the tray of b
 | Expiring soon | `#FFF0C9` | `#7A4E12` |
 | Short, deducted, error | `#FDF3F2` | `#B3261E` |
 | Enough, added | none | `#1D6B38` |
+
+A status label has a dot in the colour of its text in front of the word.
 
 Every text and background pair above has a contrast of at least 4.5 to 1, except disabled text. Colour never carries meaning alone: there is always a word, a plus or a minus.
 
@@ -145,7 +150,7 @@ Viewers see no buttons that change data. Only administrators see Settings and th
 | Saving | Button disabled until the answer comes back, so it cannot be clicked twice |
 | Cannot save | "This did not work. Nothing was changed. Try again, or ask your administrator." Details go to the log |
 | Cannot load a page | "This page could not load. Try again, or ask your administrator." with Try again |
-| Cannot refresh an open page | The page stays, with "Could not refresh. Showing figures from 23:38." in the top bar |
+| Cannot refresh an open page | The page stays, with "Could not refresh. Showing figures from 23:38." in the top bar. The app tries again every 5 seconds |
 | A rule is broken | The message from the database, as it is |
 
 ## 5. Web login
@@ -214,6 +219,8 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Menu groups | Side menu | See below. A click on a group opens its first page and closes the other groups |
 | Menu icons and counts | Side menu | Counts for productions in progress, pending orders, low ingredients, and lots expired or expiring soon. A closed group shows the count of its pages |
 | User menu | Top right | Name, role, About, Sign out |
+| Refresh sign | Top bar of every page, left of the name | Two arrows in a circle. They turn, at least one whole turn, while the page is read, with "Refreshing". Then "Updated 14:32". Amber when it failed. It is not a button. If Windows is set to show no animations, only the words change. Not on the sign-in page and in small windows: those do not refresh |
+| Sorting | Table headers | First click up, second down, third back to the order of the page. An arrow shows it. What is empty stays last. The file for Excel keeps the order of the page |
 | Tray of 24 buns | Dashboard, production details, Record output | Fills bun by bun. Only a full plan fills the tray |
 | Status steps | Production details | Planned, In progress, Completed, with who and when |
 | Progress bar | Lists | Fills to the new value after output is recorded |
@@ -255,8 +262,8 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Theme | One class, `Theme.vb`, one property per token. No colour typed anywhere else |
 | Main window | One form: menu panel, top bar panel, page panel. Pages are UserControls placed in the page panel |
 | Web pages | Login and dashboard only, through one shared `WebPageView` control (ARCHITECTURE.md section 9) |
-| Panels | `AppPanel` class that draws the 10 px corners. `StackPanel` for parts below each other |
-| Main button | Small `AppButton` class: flat, 8 px corners, icon, hover, disabled and working states |
+| Panels | `AppPanel` class that draws the 10 px corners and the shadow (`Draw.Card`). `StackPanel` for parts below each other |
+| Main button | Small `AppButton` class: 8 px corners, the main one a little lighter at the top, icon, hover, disabled and working states |
 | Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, a header band, a thin line under each row, a blue mark on the chosen row, soft tint under the mouse, full-row select, read-only, double-buffered |
 | Status and progress | Draw in the grid's `CellPainting` event |
 | List pages | `ListPage`: filters, search, table and `SideDetails` with up to four buttons. Orders, Stock management, Ingredients, Products and Users use it |

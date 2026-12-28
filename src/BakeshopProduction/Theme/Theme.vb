@@ -8,6 +8,8 @@ Public NotInheritable Class Theme
 
     ' ---------- Colours ----------
     Public Shared ReadOnly Property Side As Color = Hex("#252C55")
+    ''' <summary>The bottom of the side menu: Side runs into it.</summary>
+    Public Shared ReadOnly Property SideDeep As Color = Hex("#1A1F42")
     Public Shared ReadOnly Property SideText As Color = Hex("#C9CEE6")
     Public Shared ReadOnly Property SideOn As Color = Hex("#3A4480")
     Public Shared ReadOnly Property SideOnText As Color = Hex("#FFFFFF")
@@ -16,6 +18,8 @@ Public NotInheritable Class Theme
     Public Shared ReadOnly Property BarText As Color = Hex("#20233A")
     Public Shared ReadOnly Property BarMuted As Color = Hex("#585D78")
     Public Shared ReadOnly Property Accent As Color = Hex("#3B4DAE")
+    ''' <summary>The top of a main button and of the initials: it runs into Accent.</summary>
+    Public Shared ReadOnly Property AccentLight As Color = Hex("#5468D4")
     Public Shared ReadOnly Property AccentHover As Color = Hex("#303F91")
     Public Shared ReadOnly Property AccentPressed As Color = Hex("#283580")
     Public Shared ReadOnly Property OnAccent As Color = Hex("#FFFFFF")
@@ -26,6 +30,8 @@ Public NotInheritable Class Theme
     Public Shared ReadOnly Property ScrollThumb As Color = Hex("#BFC4DA")
     Public Shared ReadOnly Property InputLine As Color = Hex("#9AA3AC")
     Public Shared ReadOnly Property Head As Color = Hex("#E9EBF6")
+    ''' <summary>The band behind table headers.</summary>
+    Public Shared ReadOnly Property TableHead As Color = Hex("#F7F8FD")
     Public Shared ReadOnly Property Selected As Color = Hex("#DFE3F7")
     Public Shared ReadOnly Property Track As Color = Hex("#DDE1E5")
     Public Shared ReadOnly Property Text As Color = Hex("#20233A")

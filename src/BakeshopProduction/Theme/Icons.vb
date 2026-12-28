@@ -45,6 +45,8 @@ Public NotInheritable Class Icons
     Public Shared ReadOnly Property Restore As String = Glyph(&HE923)
     Public Shared ReadOnly Property CloseWindow As String = Glyph(&HE8BB)
     Public Shared ReadOnly Property ChevronDown As String = Glyph(&HE70D)
+    Public Shared ReadOnly Property ChevronUp As String = Glyph(&HE70E)
+    Public Shared ReadOnly Property ChevronRight As String = Glyph(&HE76C)
 
     Private Shared Function Glyph(code As Integer) As String
         Return Char.ConvertFromUtf32(code)

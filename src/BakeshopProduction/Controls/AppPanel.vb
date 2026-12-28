@@ -1,7 +1,7 @@
 Imports System.Drawing
 Imports System.Windows.Forms
 
-''' <summary>White panel with 8 px corners and a thin edge.</summary>
+''' <summary>White card with round corners, a thin edge and a soft shadow. A tinted one lies flat.</summary>
 Public Class AppPanel
     Inherits Panel
 
@@ -14,6 +14,10 @@ Public Class AppPanel
 
     Protected Overrides Sub OnPaintBackground(e As PaintEventArgs)
         e.Graphics.Clear(If(Parent Is Nothing, Theme.Back, Parent.BackColor))
-        Draw.Box(e.Graphics, ClientRectangle, Theme.Px(Theme.PanelRadius), BackColor, Theme.Line)
+        If BackColor = Theme.Surface Then
+            Draw.Card(e.Graphics, ClientRectangle, Theme.Px(Theme.PanelRadius), BackColor)
+        Else
+            Draw.Box(e.Graphics, ClientRectangle, Theme.Px(Theme.PanelRadius), BackColor, Theme.Line)
+        End If
     End Sub
 End Class

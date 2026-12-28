@@ -20,14 +20,15 @@ Public Class OrdersPage
         Filters.AddChip("CONFIRMED", "Confirmed")
         Filters.AddChip("COMPLETED", "Completed")
         Filters.AddChip("CANCELLED", "Cancelled")
-        Grid.AddTextColumn(NameOf(CustomerOrder.OrderNo), "Order no.", 16)
+        Grid.AddTextColumn(NameOf(CustomerOrder.OrderNo), "Order no.", 16).MinimumWidth = Theme.Px(104)
         Grid.AddTextColumn(NameOf(CustomerOrder.CustomerName), "Customer", 22)
         Grid.AddDrawnColumn(NameOf(CustomerOrder.Product), "Product", 23)
         Grid.AddTextNumberColumn(NameOf(CustomerOrder.QuantityText), "Quantity", 12)
         Grid.AddTextNumberColumn(NameOf(CustomerOrder.TotalText), "Total", 15)
-        Grid.AddTextColumn(NameOf(CustomerOrder.DueText), "Due", 15)
-        Grid.AddDrawnColumn(NameOf(CustomerOrder.Status), "Status", 16)
+        Grid.AddTextColumn(NameOf(CustomerOrder.DueText), "Due", 15).MinimumWidth = Theme.Px(104)
+        Grid.AddDrawnColumn(NameOf(CustomerOrder.Status), "Status", 18).MinimumWidth = Theme.Px(114)
         Grid.HideWhenNarrow(NameOf(CustomerOrder.TotalText), 760)
+        Grid.HideWhenNarrow(NameOf(CustomerOrder.QuantityText), 640)
         FinishLayout()
     End Sub
 
