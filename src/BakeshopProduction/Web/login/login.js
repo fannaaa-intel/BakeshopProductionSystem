@@ -149,7 +149,7 @@
   };
 
   let sentAt = 0;
-  let wasLocked = false;
+  let lockedName = "";         // who was signed in when the app locked
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (body.dataset.state === "working" || body.dataset.state === "welcome" || submit.disabled) return;
@@ -169,12 +169,12 @@
 
     if (result.ok) {
       setText($("initials"), initials(result.name));
-      setText($("hail"), wasLocked ? "Welcome back, " : "Welcome, ");
+      setText($("hail"), lockedName && nameKey() === lockedName ? "Welcome back, " : "Welcome, ");
       setText($("name"), result.name);
       setText($("role"), result.role ?? "");
       body.dataset.state = "welcome";
       form.inert = true;
-      setTimeout(() => app.postMessage({ type: "covered" }), COVERED_MS);
+      setTimeout(() => app.postMessage({ type: "covered" }), calm.matches ? 0 : COVERED_MS);
       setTimeout(() => app.postMessage({ type: "loginDone" }), WELCOME_MS);
       return;
     }
@@ -206,7 +206,7 @@
     if (data.type === "init") {
       username.value = data.username;
       remember.checked = data.remember;
-      wasLocked = data.locked;
+      lockedName = data.locked ? nameKey() : "";
       if (data.locked) setText($("lead"), "Locked while you were away. Sign in to continue");
       showCaps(data.capsLock);
       showFilled();

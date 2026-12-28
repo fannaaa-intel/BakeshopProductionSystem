@@ -38,6 +38,16 @@ h2 span, #viewAll { color: var(--muted); font-size: var(--size-small); font-weig
 /* In a card it stands in the padding, so the words keep their place */
 .scroll { flex: 1; min-height: 0; overflow: hidden auto; margin-right: -14px; scrollbar-gutter: stable; }
 
+/* While there is more below, the last row fades out instead of being cut. The scroll bar stays clear. */
+@property --fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.scroll {
+  mask: linear-gradient(var(--text) 0 0) right / 14px 100% no-repeat,
+        linear-gradient(var(--text) calc(100% - var(--fade)), transparent) left / calc(100% - 14px) 100% no-repeat;
+  animation: more linear both;
+  animation-timeline: scroll(self);
+}
+@keyframes more { 0%, 90% { --fade: 32px; } 100% { --fade: 0px; } }
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---------- Greeting ---------- */
@@ -92,7 +102,7 @@ h2 span, #viewAll { color: var(--muted); font-size: var(--size-small); font-weig
 
 /* ---------- Today's bakes: each one is a tray that fills up ---------- */
 
-.bakes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px 16px; align-content: start; }
+.bakes { container: bakes / size; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px 16px; align-content: start; }
 .bake { position: relative; display: grid; grid-template: "photo name name pill" auto "tray tray tray tray" auto "count count note note" auto / 36px auto 1fr auto; container-type: inline-size; max-width: 640px; column-gap: 10px; align-items: center; min-width: 0; padding: 12px 14px; border-radius: 8px; background: var(--back); }
 .bake { border: 1px solid transparent; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
 .bake:hover { border-color: var(--line); background: var(--surface); box-shadow: var(--shadow-high); transform: translateY(-1px); }
@@ -118,6 +128,15 @@ h2 span, #viewAll { color: var(--muted); font-size: var(--size-small); font-weig
 .count { grid-area: count; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .count strong { color: var(--text); font-size: 14px; }
 .note { grid-area: note; color: var(--muted); font-size: 12px; text-align: right; }
+
+/* One or two bakes and room below them: three rows of larger buns, and the card fills the room */
+@container bakes (min-width: 556px) and (min-height: 176px) {
+  :not(.many) > .bake { align-content: space-between; height: min(100cqh, 260px); }
+  :not(.many) > .bake .tray { grid-template-columns: repeat(8, 1fr); gap: 7px 8px; }
+  :not(.many) > .bake .tray i { height: clamp(20px, 13cqh, 34px); }
+  :not(.many) > .bake:only-child .tray { grid-template-columns: repeat(12, 1fr); }
+  :not(.many) > .bake:only-child .tray i { height: 38px; }
+}
 
 /* Three bakes or more: one row of buns, so four fit without scrolling */
 .many .bake { grid-template: "photo name pill" auto "tray tray count" auto / 36px 1fr auto; padding: 8px 12px; }
@@ -182,7 +201,7 @@ h2 span, #viewAll { color: var(--muted); font-size: var(--size-small); font-weig
 #retry:hover { background: var(--accent-hover); }
 
 /* A low screen, for example 1366 x 768 at 125%: the same parts, closer together */
-@media (max-height: 710px) {
+@media (max-height: 800px) {
   main { gap: 10px; grid-template-rows: 60px 56px minmax(202px, 1.2fr) minmax(150px, 1fr); padding: 10px 24px; }
   .card { padding: 10px 20px; }
   h2 { margin-bottom: 6px; }

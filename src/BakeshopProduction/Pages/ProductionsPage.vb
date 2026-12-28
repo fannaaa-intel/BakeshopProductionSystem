@@ -14,7 +14,7 @@ Public Class ProductionsPage
     Private ReadOnly _types As New FilterChips With {.Dock = DockStyle.Left, .AccessibleName = "Production type"}
     Private ReadOnly _first As New AppDateBox With {.Dock = DockStyle.Right, .Width = 176, .AccessibleName = "From"}
     Private ReadOnly _last As New AppDateBox With {.Dock = DockStyle.Right, .Width = 176, .AccessibleName = "To"}
-    Private ReadOnly _search As New AppTextBox With {.Dock = DockStyle.Right, .Width = 230, .Icon = Icons.Search, .Hint = "Search number or product", .AccessibleName = "Search number or product", .MaxLength = 60}
+    Private ReadOnly _search As New AppTextBox With {.Dock = DockStyle.Right, .Width = 230, .Icon = Icons.Search, .Hint = "Number or product", .AccessibleName = "Search number or product", .MaxLength = 60}
     Private ReadOnly _newButton As New AppButton With {.Text = "New production", .Icon = Icons.Add, .Kind = ButtonKind.Primary, .AutoSize = True, .Dock = DockStyle.Right}
     Private ReadOnly _grid As New AppGrid With {.Dock = DockStyle.Fill, .AccessibleName = "Productions"}
     Private ReadOnly _more As New Label With {.Dock = DockStyle.Bottom, .Height = 28, .TextAlign = ContentAlignment.BottomLeft, .Font = Theme.SmallFont, .ForeColor = Theme.Muted, .Visible = False}

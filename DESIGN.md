@@ -184,7 +184,7 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Sign in button | An arrow, which becomes a turning ring while it is working. Cannot be clicked twice. Enter does the same |
 | Wrong details | "The username or password is not correct." Same text for both. A short shake |
 | Locked | "Too many tries. Try again in 14:32", counting down. The button is off until it ends. The lock is for that username only |
-| Success | A white page (`Surface`). In the middle: the initials in a blue circle, a crust ring that closes around it, a green tick, "Welcome," (after the lock screen "Welcome back,"), the name in large letters, the role, and a bar that fills over "Opening BakeSync". Bread shapes stand in steps at the top left and the bottom right. The full name, because a first name alone is wrong for names like "System Administrator" |
+| Success | A white page (`Surface`). In the middle: the initials in a blue circle, a crust ring that closes around it, a green tick, "Welcome," (for the same person after the lock screen "Welcome back,"), the name in large letters, the role, and a bar that fills over "Opening BakeSync". Bread shapes stand in steps at the top left and the bottom right. The full name, because a first name alone is wrong for names like "System Administrator" |
 | Cannot sign in for another reason | "Cannot sign in right now. Ask your administrator." |
 
 **Must not appear:** database status, "connected" or "online" labels, server names, or technical errors.
@@ -197,7 +197,7 @@ A web page inside the app. It must feel alive and be the first sign that this is
 
 From top to bottom: greeting, date and New production; the four figures in one strip; then on the left today's bakes and the last 7 days, on the right materials to watch and recent production.
 
-- "Today's bakes" is the main element. Each bake is a card with its photo and a tray of 24 buns that fills as good pieces are recorded.
+- "Today's bakes" is the main element. Each bake is a card with its photo and a tray of 24 buns that fills as good pieces are recorded. One or two bakes fill the room with larger buns. Three or more have one row of small buns each.
 - The four figures sit in one strip, not in four separate cards. They count up when they change.
 
 | Figure | Note beside it |
@@ -228,6 +228,7 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Changed row | Lists | Lights up for 2 seconds after a change |
 | Dim background | Behind every small window | The main window goes dim |
 | Slim scroll thumb | Tables | Thin and rounded instead of the Windows scroll bar |
+| Fade at the bottom | Lists on the dashboard | While there is more below, the last row fades out instead of being cut. At the end of the list nothing fades |
 | Loading rows | Lists | Grey placeholder rows, only if loading takes more than 0.3 seconds |
 | Product photo | Every list and panel with a product | Small square photo; first letter of the name if there is none |
 | Days left | Stock and expiry, movements | "3 days left", "Expires today", "Expired" |
