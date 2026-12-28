@@ -1,4 +1,4 @@
-Imports System.ComponentModel
+
 Imports System.Drawing
 Imports System.Windows.Forms
 
@@ -8,7 +8,6 @@ Public Class WindowButtons
 
     Private ReadOnly _items As WindowButton() = {New WindowButton(), New WindowButton(), New WindowButton()}
     Private _window As Form
-    Private _onDark As Boolean
 
     Public Sub New()
         BackColor = Theme.Bar
@@ -26,18 +25,11 @@ Public Class WindowButtons
         ShowState()
     End Sub
 
-    ''' <summary>For a place with the deep blueberry colour behind it.</summary>
-    <DefaultValue(False)>
-    Public Property OnDark As Boolean
-        Get
-            Return _onDark
-        End Get
-        Set(value As Boolean)
-            _onDark = value
-            BackColor = If(value, Theme.Side, Theme.Bar)
-            Invalidate(True)
-        End Set
-    End Property
+    ' The buttons paint the colour of this control behind them
+    Protected Overrides Sub OnBackColorChanged(e As EventArgs)
+        MyBase.OnBackColorChanged(e)
+        Invalidate(True)
+    End Sub
 
     Protected Overrides Sub OnParentChanged(e As EventArgs)
         MyBase.OnParentChanged(e)
@@ -123,15 +115,14 @@ Public Class WindowButtons
         End Sub
 
         Protected Overrides Sub OnPaint(e As PaintEventArgs)
-            Dim onDark = DirectCast(Parent, WindowButtons).OnDark
             Dim back = Parent.BackColor
-            Dim ink = If(onDark, Theme.SideText, Theme.BarMuted)
+            Dim ink = Theme.BarMuted
             If _hover AndAlso _isClose Then
                 back = If(_pressed, Theme.CancelledText, Theme.BadText)
                 ink = Theme.OnAccent
             ElseIf _hover Then
-                back = If(onDark, Theme.SideOn, If(_pressed, Theme.Selected, Theme.Head))
-                ink = If(onDark, Theme.SideOnText, Theme.BarText)
+                back = If(_pressed, Theme.Selected, Theme.Head)
+                ink = Theme.BarText
             End If
             e.Graphics.Clear(back)
             TextRenderer.DrawText(e.Graphics, _glyph, Theme.WindowIconFont, ClientRectangle, ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)

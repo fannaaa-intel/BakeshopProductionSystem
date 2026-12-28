@@ -170,7 +170,7 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Password filled in | One wave. It must not react to each letter, because that would show the password length |
 | Signing in | Waves, one after the other |
 | Locked | The shapes go dim |
-| Signed in | The left column opens over the form with "Welcome, Maria Santos", then the main window opens (about 1 second) |
+| Signed in | A white page opens out of the card and covers everything, then the main window opens (about 2 seconds) |
 
 **The form**
 
@@ -184,12 +184,12 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Sign in button | An arrow, which becomes a turning ring while it is working. Cannot be clicked twice. Enter does the same |
 | Wrong details | "The username or password is not correct." Same text for both. A short shake |
 | Locked | "Too many tries. Try again in 14:32", counting down. The button is off until it ends. The lock is for that username only |
-| Success | "Welcome, Maria Santos". The full name, because a first name alone is wrong for names like "System Administrator" |
+| Success | A white page (`Surface`). In the middle: the initials in a blue circle, a crust ring that closes around it, a green tick, "Welcome," (after the lock screen "Welcome back,"), the name in large letters, the role, and a bar that fills over "Opening BakeSync". Bread shapes stand in steps at the top left and the bottom right. The full name, because a first name alone is wrong for names like "System Administrator" |
 | Cannot sign in for another reason | "Cannot sign in right now. Ask your administrator." |
 
 **Must not appear:** database status, "connected" or "online" labels, server names, or technical errors.
 
-**Rules:** no internet needed, so no web fonts or outside files. Works by keyboard. If Windows is set to reduce motion, nothing moves and the quote stays the same. Smooth at 60 frames a second on an ordinary computer: animate only position, scale and opacity.
+**Rules:** no internet needed, so no web fonts or outside files. Works by keyboard. If Windows is set to reduce motion, nothing moves and the quote stays the same. Smooth at 60 frames a second on an ordinary computer: animate only position, scale and opacity. The ring and the tick of the welcome are small lines that are drawn.
 
 ## 6. Dashboard and added elements
 

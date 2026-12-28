@@ -16,7 +16,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- NU1900 = no internet to look up known problems. The build still works offline -->
     <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
-    <Version>1.4.1</Version>
+    <Version>1.4.2</Version>
     <Product>Bakeshop Production Management System</Product>
   </PropertyGroup>
 

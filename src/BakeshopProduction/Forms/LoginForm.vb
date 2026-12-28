@@ -88,7 +88,7 @@ Public Class LoginForm
                         Dim keepName = root.TryGetProperty("remember", remember) AndAlso remember.ValueKind = JsonValueKind.True
                         Await SignInAsync(ReadText(root, "username"), ReadText(root, "password"), keepName)
                     Case "covered"
-                        _windowButtons.OnDark = True
+                        _windowButtons.BackColor = Theme.Surface
                     Case "loginDone"
                         If _user IsNot Nothing Then RaiseEvent SignedIn(_user)
                 End Select
@@ -111,6 +111,7 @@ Public Class LoginForm
                     _settings.Save()
                     reply("ok") = True
                     reply("name") = result.User.FullName
+                    reply("role") = result.User.RoleName
                 Case SignInOutcome.Locked
                     reply("reason") = "locked"
                     reply("secondsLeft") = result.SecondsLeft

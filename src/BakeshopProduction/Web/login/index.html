@@ -67,7 +67,36 @@
     </form>
   </main>
 
-  <div class="cover"><p id="welcome" role="status"></p></div>
+  <!-- After signing in: a white page opens out of the card -->
+  <section class="hello">
+    <div class="sheet"></div>
+    <div class="bits first" aria-hidden="true">
+      <div class="tile on-accent"><i class="bun crust-light"></i></div>
+      <div class="tile"><i class="leaf mark"></i></div>
+      <div class="tile on-tint"><i class="slice crust"></i></div>
+      <div class="tile on-tint"><i class="arcs accent"></i></div>
+      <div class="tile on-accent"><i class="seeds crust-light"></i></div>
+      <div class="tile"><i class="corner tint"></i></div>
+    </div>
+    <div class="bits last" aria-hidden="true">
+      <div class="tile on-accent"><i class="roll crust"></i></div>
+      <div class="tile"><i class="leaf accent"></i></div>
+      <div class="tile on-tint"><i class="slice mark"></i></div>
+      <div class="tile on-tint"><i class="petals accent"></i></div>
+      <div class="tile on-accent"><i class="arcs mark"></i></div>
+      <div class="tile"><i class="corner tint"></i></div>
+    </div>
+    <div class="who">
+      <div class="face" aria-hidden="true">
+        <svg class="halo" viewBox="0 0 132 132"><circle cx="66" cy="66" r="63" pathLength="100"/></svg>
+        <span id="initials"></span>
+        <svg class="tick" viewBox="0 0 20 20"><path d="M5.5 10.5l3 3 6-6.5" pathLength="100"/></svg>
+      </div>
+      <p id="welcome" role="status"><span id="hail"></span><strong id="name"></strong></p>
+      <p class="role" id="role"></p>
+      <div class="opening"><div class="track"><i></i></div><p>Opening BakeSync</p></div>
+    </div>
+  </section>
 
   <script src="login.js"></script>
 </body>

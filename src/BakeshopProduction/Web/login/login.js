@@ -10,8 +10,8 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   const LEAST_WORK_MS = 700;   // long enough to see the pattern turn
-  const WELCOME_MS = 1300;
-  const COVERED_MS = 480;      // the left colour has reached the window buttons
+  const WELCOME_MS = 2100;     // the bar is full
+  const COVERED_MS = 300;      // the white page has reached the window buttons
 
   // ---------- The pattern: shapes turn a quarter when something happens ----------
 
@@ -149,6 +149,7 @@
   };
 
   let sentAt = 0;
+  let wasLocked = false;
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (body.dataset.state === "working" || body.dataset.state === "welcome" || submit.disabled) return;
@@ -167,10 +168,12 @@
     password.value = "";
 
     if (result.ok) {
+      setText($("initials"), initials(result.name));
+      setText($("hail"), wasLocked ? "Welcome back, " : "Welcome, ");
+      setText($("name"), result.name);
+      setText($("role"), result.role ?? "");
       body.dataset.state = "welcome";
-      wave();
       form.inert = true;
-      setText($("welcome"), `Welcome, ${result.name}`);
       setTimeout(() => app.postMessage({ type: "covered" }), COVERED_MS);
       setTimeout(() => app.postMessage({ type: "loginDone" }), WELCOME_MS);
       return;
@@ -191,12 +194,19 @@
     form.classList.add("shake");
   };
 
+  // The first letter of the first and of the last name, as in the top bar of the app
+  const initials = (name) => {
+    const words = name.trim().split(/\s+/);
+    return [words[0], ...words.slice(1).slice(-1)].map((w) => [...w][0] ?? "").join("").toUpperCase();
+  };
+
   // ---------- Messages from the app ----------
 
   app.addEventListener("message", ({ data }) => {
     if (data.type === "init") {
       username.value = data.username;
       remember.checked = data.remember;
+      wasLocked = data.locked;
       if (data.locked) setText($("lead"), "Locked while you were away. Sign in to continue");
       showCaps(data.capsLock);
       showFilled();

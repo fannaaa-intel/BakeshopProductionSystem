@@ -334,9 +334,9 @@ One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real We
 | Page | `{ "type": "ready" }` | The page has loaded |
 | App | `{ "type": "init", "username": "maria", "remember": true, "locked": false, "capsLock": false }` | Answer to ready, for the login. `locked` after the idle lock |
 | App | `{ "type": "init", "name": "Maria Santos", "canEdit": true }` | Answer to ready, for the dashboard |
-| Page | `{ "type": "covered" }` | The welcome covers the window; the window buttons turn dark |
+| Page | `{ "type": "covered" }` | The white welcome has reached the window buttons; they turn white |
 | Page | `{ "type": "login", "username": "", "password": "", "remember": true }` | Sign in pressed |
-| App | `{ "type": "loginResult", "ok": true, "name": "Maria Santos" }` | Signed in |
+| App | `{ "type": "loginResult", "ok": true, "name": "Maria Santos", "role": "Production Staff" }` | Signed in |
 | App | `{ "type": "loginResult", "ok": false, "reason": "wrong" }` | Reasons: `wrong`, `locked` with `secondsLeft`, `error` |
 | Page | `{ "type": "loginDone" }` | The welcome animation ended; open the main window |
 | App | `{ "type": "dashboard", "data": { } }` | On open and on every refresh |

@@ -150,13 +150,58 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
   80% { transform: translateX(2px); }
 }
 
-/* ---------- Welcome: the left column opens over the form ---------- */
+/* ---------- Welcome: a white page opens out of the card ---------- */
 
-.cover { grid-area: 1 / 2 / 3 / 3; position: relative; z-index: 1; display: grid; place-items: center; padding: 32px; pointer-events: none; }
-.cover::before { content: ""; position: absolute; inset: 0; background: var(--side); transform: scaleX(0); transform-origin: left; }
-#welcome { position: relative; color: var(--side-on-text); font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-align: center; text-wrap: balance; opacity: 0; }
-[data-state="welcome"] .cover::before { transform: none; transition: transform .55s cubic-bezier(.6, 0, .2, 1); }
-[data-state="welcome"] #welcome { opacity: 1; transition: opacity .35s ease .4s; }
+.hello { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; overflow: hidden; visibility: hidden; pointer-events: none; }
+[data-state="welcome"] .hello { visibility: visible; }
+
+/* A circle around the middle of the card, large enough for the farthest corner */
+.sheet { position: absolute; left: 77.5%; top: 50%; width: 50vmax; height: 50vmax; margin: -25vmax; border-radius: 50%; background: var(--surface); transform: scale(5); }
+[data-state="welcome"] .sheet { animation: open .75s cubic-bezier(.5, 0, .2, 1) backwards; }
+@keyframes open { from { transform: scale(0); } }
+
+/* Bread shapes in steps in two corners. The top right belongs to the window buttons. */
+.bits { --cell: min(9vw, 14vh); position: absolute; display: grid; grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); }
+.first { left: 0; top: 0; }
+.last { right: 0; bottom: 0; rotate: 180deg; }
+.bits .tile:nth-child(4) { grid-area: 2 / 1; }
+.bits .tile:nth-child(6) { grid-area: 3 / 1; }
+.on-tint { background: var(--head); }
+.tint { --ink: var(--selected); }
+.bits .tile { opacity: 1; animation: none; }
+[data-state="welcome"] .bits .tile { animation: arrive .5s cubic-bezier(.2, .8, .3, 1.2) calc(.4s + var(--n, 0) * .06s) backwards; }
+.bits .tile:nth-child(2) { --n: 1; }
+.bits .tile:nth-child(3) { --n: 3; }
+.bits .tile:nth-child(4) { --n: 1; }
+.bits .tile:nth-child(5) { --n: 2; }
+.bits .tile:nth-child(6) { --n: 3; }
+
+.who { position: relative; display: grid; justify-items: center; width: min(720px, 62vw); text-align: center; }
+[data-state="welcome"] .who > * { animation: rise .5s cubic-bezier(.2, .8, .3, 1) var(--after, .4s) backwards; }
+
+/* The initials, with a ring that closes and a tick that is drawn */
+.face { position: relative; display: grid; place-items: center; width: 132px; height: 132px; margin-bottom: 20px; }
+#initials { display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%; background: linear-gradient(var(--accent-light), var(--accent)); color: var(--on-accent); font-size: 38px; font-weight: 600; letter-spacing: .01em; box-shadow: var(--shadow-high); }
+.halo { position: absolute; inset: 0; stroke: var(--crust); stroke-width: 3; transform: rotate(-90deg); }
+.halo circle, .tick path { stroke-dasharray: 100; }
+[data-state="welcome"] .halo circle { animation: draw .8s ease .55s backwards; }
+.tick { position: absolute; right: 4px; bottom: 4px; width: 38px; height: 38px; padding: 5px; border: 3px solid var(--surface); border-radius: 50%; background: var(--good-text); color: var(--on-accent); stroke-width: 2.2; }
+[data-state="welcome"] .tick { animation: pop .4s cubic-bezier(.3, 1.6, .5, 1) .95s backwards; }
+[data-state="welcome"] .tick path { animation: draw .3s ease 1.1s backwards; }
+@keyframes draw { from { stroke-dashoffset: 100; } }
+@keyframes pop { from { opacity: 0; transform: scale(0); } }
+
+#welcome { --after: .5s; }
+#hail { display: block; color: var(--muted); font-size: 18px; }
+#name { display: block; font-size: clamp(32px, 3.6vw, 52px); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.role { --after: .6s; margin-top: 14px; padding: 4px 14px; border-radius: 99px; background: var(--selected); color: var(--accent-text); font-size: var(--size-small); font-weight: 600; }
+.role:empty { display: none; }
+
+.opening { --after: .7s; margin-top: 32px; color: var(--muted); font-size: var(--size-small); }
+.track { width: 220px; height: 4px; margin-bottom: 10px; overflow: hidden; border-radius: 9px; background: var(--head); }
+.track i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--accent-light), var(--accent)); }
+[data-state="welcome"] .track i { animation: fill 1.3s cubic-bezier(.4, 0, .3, 1) .7s backwards; }
+@keyframes fill { from { transform: translateX(-100%); } }
 
 /* ---------- Windows is set to show no animations ---------- */
 @media (prefers-reduced-motion: reduce) {
