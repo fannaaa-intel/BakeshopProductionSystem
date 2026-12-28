@@ -28,7 +28,7 @@ Public Class ItemRepository
                     EXISTS (SELECT 1 FROM boms b WHERE b.product_id = i.item_id AND b.is_active = 1) AS has_recipe
                FROM v_item_stock s JOIN items i ON i.item_id = s.item_id
               WHERE @type = '' OR s.item_type = @type
-              ORDER BY s.is_active DESC, s.item_type, s.item_code",
+              ORDER BY s.is_active DESC, s.item_type = 'RAW', s.item_code",
             Sub(p) p.AddWithValue("@type", itemType),
             Function(row) New Item With {
                 .ItemId = row.Number("item_id"), .Code = row.Text("item_code"), .Name = row.Text("item_name"), .ImageFile = row.Text("image_file"),
