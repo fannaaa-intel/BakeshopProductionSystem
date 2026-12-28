@@ -157,7 +157,7 @@ Viewers see no buttons that change data. Only administrators see Settings and th
 
 A web page inside the app. It must feel alive and be the first sign that this is a modern system.
 
-**Layout:** two columns. The left 55% is deep blueberry (`Side`) with the pattern and the quote. The right side is `Surface`: the shop's logo, date and time on top, the BakeSync logo and the form in the middle, 336 px wide. In a window narrower than 1160 px only the time shows, without the date. Boxes and button are 44 px high here, with a person, a lock and an eye icon.
+**Layout:** two columns. The left 55% is deep blueberry (`Side`) with the pattern and the quote. The right side is `Back` with a soft light at the bottom, and date and time on top. In the middle floats one white card, 408 px wide with 20 px corners and a deep shadow: the BakeSync logo, the greeting and the form. There is only one logo here. In a window narrower than 1080 px only the time shows, without the date. The boxes are 44 px high and the button 46 px, with a person, a lock and an eye icon. The top stays plain `Back`, because the app draws the window buttons there.
 
 **The pattern:** five by five squares of simple flat shapes taken from bread: bun, loaf, Spanish bread, wheat leaf, seeds, swirl. Mostly blueberry tones, with a few in crust gold. The quote takes the place of eight squares: "Good bread starts with a good plan." Only the last word changes, every 5 seconds: plan, count, team, morning.
 
@@ -181,7 +181,7 @@ A web page inside the app. It must feel alive and be the first sign that this is
 | Username | Focused on open. Filled in if remembered; then the password is focused |
 | Password | Button to show or hide it. Notice when Caps Lock is on |
 | Remember my username | Saves the username only, never the password |
-| Sign in button | Shows it is working and cannot be clicked twice. Enter does the same |
+| Sign in button | An arrow, which becomes a turning ring while it is working. Cannot be clicked twice. Enter does the same |
 | Wrong details | "The username or password is not correct." Same text for both. A short shake |
 | Locked | "Too many tries. Try again in 14:32", counting down. The button is off until it ends. The lock is for that username only |
 | Success | "Welcome, Maria Santos". The full name, because a first name alone is wrong for names like "System Administrator" |
@@ -280,7 +280,7 @@ No paid control library is needed.
 
 | Place | Logo |
 |---|---|
-| Sign in | BakeSync above the form, CJTEN'S small at the top left of the white side |
+| Sign in | Only BakeSync, in the card above the form |
 | Side menu | Only the cake of CJTEN'S, on a white tile of 36 px, with the shop name beside it |
 | About | Both |
 | Icon of the app and its windows | The cake. BakeSync has too many small parts to read at that size |

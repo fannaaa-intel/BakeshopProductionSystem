@@ -17,8 +17,8 @@ Public Class LoginForm
     Private ReadOnly _settings As UserSettings
     Private ReadOnly _startName As String
     Private ReadOnly _isLocked As Boolean
-    Private ReadOnly _windowButtons As New WindowButtons With {.Anchor = AnchorStyles.Top Or AnchorStyles.Right, .Height = HeaderHeight}
-    Private ReadOnly _view As New WebPageView With {.Dock = DockStyle.Fill, .BackColor = Theme.Surface}
+    Private ReadOnly _windowButtons As New WindowButtons With {.Anchor = AnchorStyles.Top Or AnchorStyles.Right, .Height = HeaderHeight, .BackColor = Theme.Back}
+    Private ReadOnly _view As New WebPageView With {.Dock = DockStyle.Fill, .BackColor = Theme.Back}
     Private _busy As Boolean
     Private _user As UserAccount
 

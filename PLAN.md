@@ -27,7 +27,7 @@
 | 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
 | 11 | Stock management and the client's products | **Done**, version 1.2.0. Waits for: the client's own recipes, shelf life and low-stock levels |
 | 12 | Logos of the shop and the system | **Done**, version 1.3.0 |
-| 13 | Automatic refresh with a sign, and a finer look | **Done**, version 1.4.0. Waits for: your look at it |
+| 13 | Automatic refresh with a sign, and a finer look | **Done**, version 1.4.1. Waits for: your look at it |
 
 **Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
@@ -230,6 +230,7 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 - [x] New look: menu, cards, buttons, filters, status labels, table headers, messages, the four figures of the dashboard, sign-in page
 - [x] Narrow window: numbers, dates and statuses of orders, productions and lots are not cut off
 - [x] Tests T45 to T52 run, version 1.4.0, Release build
+- [x] Sign-in page: one logo (BakeSync) instead of two, in a white floating card. Test T53, version 1.4.1
 - [ ] Look at it once at a real 125% display setting
 
 **Demo:** sign in and wait 30 seconds on any page without touching anything: the arrows turn and the time changes. Then click a header in Orders.
@@ -330,6 +331,7 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T50 | Sort orders, productions, lots and products by number, date and days left | Right order both ways, the third click brings the old order back, the chosen row stays, and a refresh keeps the order | Passed on 8 columns |
 | T51 | Bring the window back from the taskbar | It reads at once | Passed |
 | T52 | Look at the 15 pages, 7 small windows and the sign-in page. Also 7 pages in a window of 1024 x 700, and the main pages as staff and as viewer | Nothing overlaps, no number is cut off | Passed on pictures, up to 1386 x 788. The first tries found cut-off text on the dashboard and in the narrow tables. It is repaired. Larger screens and a real 125% setting were not tested |
+| T53 | Open the new sign-in page at 6 sizes. Sign in with a wrong password, then with the right one | One logo, nothing overlaps or is cut off. Refused with a message, then "Welcome" and the name | Passed. Three of the sizes were imitated inside the page, not on a real display |
 
 ## 7. Decisions
 
@@ -360,7 +362,7 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | Who edits recipes | An administrator, directly in the database |
 | Computers | One |
 | Deadline | Not set |
-| Logos | Both logos of the client. BakeSync is the system, CJTEN'S Bakeshop is the shop |
+| Logos | Both logos of the client. BakeSync is the system, CJTEN'S Bakeshop is the shop. The sign-in page shows only BakeSync (asked for on 28 December 2026) |
 | Refresh | By itself, with a sign that turns. No button for it |
 | Shop name | CJTEN'S Bakeshop. An administrator can change it in Settings, Company information. The logos are pictures and do not change with it |
 

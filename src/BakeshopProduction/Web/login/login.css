@@ -5,7 +5,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 body {
   display: grid;
   grid-template: auto 1fr / 55% 1fr;
-  background: var(--surface);
+  /* Soft light behind the card. The top stays plain: the app draws the window buttons there, in the colour --back. */
+  background: radial-gradient(44vw 80vh at 78% 100%, var(--selected), transparent) var(--back);
   color: var(--text);
   font: var(--size-body)/1.45 var(--font);
   user-select: none;
@@ -59,26 +60,36 @@ p, h1 { margin: 0; }
 .slot { display: block; overflow: hidden; padding-bottom: .15em; color: var(--crust); }
 #word { display: block; }
 
-/* ---------- Right: name, date and time ---------- */
+/* ---------- Right: date and time ---------- */
 
 /* The app draws minimize, maximize and close over the last 138 px. The window can be dragged by this row. */
-header { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 162px 0 32px; app-region: drag; }
+header { grid-area: 1 / 2; display: flex; align-items: center; justify-content: flex-end; height: 48px; padding: 0 162px 0 24px; app-region: drag; }
 .drag { grid-area: 1 / 1; height: 48px; z-index: 1; app-region: drag; }
-/* The logo of the shop is higher than this row and hangs down from it */
-.shop { align-self: flex-start; height: clamp(64px, 12.5vh, 104px); margin-top: 12px; }
-@media (max-height: 680px) { .shop { height: 52px; } }
 .now { display: flex; gap: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .now time { color: var(--text); font-weight: 600; }
-/* No room for the date beside the logo: only the time */
-@media (max-width: 1160px) { #date { display: none; } }
+/* No room for a long date: only the time */
+@media (max-width: 1080px) { #date { display: none; } }
 
 /* ---------- The form ---------- */
 
-main { grid-area: 2 / 2; place-self: center; width: 336px; padding-bottom: 24px; }
-/* The logo of the system. In a low window it gives room to the form. */
-.system { display: block; height: clamp(120px, 27vh, 240px); margin: 0 auto clamp(8px, 2.4vh, 24px); }
-h1 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
-.lead { margin: 4px 0 28px; color: var(--muted); }
+/* A white card that floats on the page. The logo has a white background, so it always stands on white. */
+main {
+  grid-area: 2 / 2;
+  place-self: center;
+  width: 408px;
+  margin-bottom: clamp(10px, 4vh, 48px);
+  padding: clamp(12px, 3vh, 32px) 36px clamp(2px, 1.2vh, 14px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  animation: rise .6s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+/* The logo gives room to the form in a low window */
+.system { display: block; height: clamp(100px, 22vh, 220px); margin: 0 auto clamp(4px, 1.6vh, 18px); }
+h1 { font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; text-align: center; }
+.lead { margin: 4px 0 clamp(12px, 2.6vh, 26px); color: var(--muted); text-align: center; }
 
 .field { position: relative; margin-bottom: 16px; }
 .field label { display: block; margin-bottom: 6px; font-size: var(--size-small); font-weight: 600; }
@@ -87,16 +98,16 @@ h1 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em
   height: 44px;
   padding: 0 12px 0 40px;
   border: 1px solid var(--input-line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--back);
   color: inherit;
   font: 15px var(--font);
   outline: 0;
   user-select: text;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
 }
 .field input:hover { border-color: var(--muted); }
-.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--selected); }
+.field input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 4px var(--selected); }
 #password { padding-right: 44px; }
 /* The browser's own eye button: the page has its own */
 input::-ms-reveal, input::-ms-clear { display: none; }
@@ -116,14 +127,20 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round
 .check { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 20px; cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 
-#submit { width: 100%; height: 44px; border: 0; border-radius: var(--radius); background: linear-gradient(var(--accent-light), var(--accent)); color: var(--on-accent); font: 600 15px var(--font); cursor: pointer; box-shadow: var(--shadow); transition: box-shadow .15s ease, transform .15s ease; }
+#submit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(var(--accent-light), var(--accent)); color: var(--on-accent); font: 600 15px var(--font); cursor: pointer; box-shadow: var(--shadow); transition: box-shadow .15s ease, transform .15s ease; }
 #submit:hover { background: linear-gradient(var(--accent), var(--accent-hover)); box-shadow: var(--shadow-high); transform: translateY(-1px); }
 #submit:active { background: var(--accent-pressed); box-shadow: none; transform: none; }
 #submit:disabled { background: var(--head); color: var(--muted); cursor: default; box-shadow: none; transform: none; }
 [data-state="working"] #submit { background: var(--accent); color: var(--on-accent); cursor: default; }
+/* The arrow points to what comes next. While signing in, a turning ring takes its place. */
+.go { width: 18px; height: 18px; stroke-width: 1.8; transition: transform .2s ease; }
+#submit:hover .go { transform: translateX(3px); }
+#submit:disabled .go, [data-state="working"] .go { display: none; }
+[data-state="working"] #submit::after { content: ""; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ring .8s linear infinite; }
+@keyframes ring { to { transform: rotate(1turn); } }
 #submit:focus-visible, #reveal:focus-visible, .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.message { min-height: 20px; margin-top: 14px; color: var(--bad-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.message { min-height: 20px; margin-top: 10px; color: var(--bad-text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
 
 .shake { animation: shake .38s ease; }
 @keyframes shake {

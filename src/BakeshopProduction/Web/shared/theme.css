@@ -48,6 +48,7 @@
   --font: "Segoe UI", sans-serif;
   /* The same soft shadow as Draw.Shadow: a card lies a little above the page */
   --shadow: 0 1px 2px rgb(from var(--side) r g b / .06), 0 3px 8px rgb(from var(--side) r g b / .05);
+  --shadow-float: 0 1px 2px rgb(from var(--side) r g b / .06), 0 12px 28px rgb(from var(--side) r g b / .10), 0 32px 72px rgb(from var(--side) r g b / .12);
   --shadow-high: 0 2px 4px rgb(from var(--side) r g b / .08), 0 8px 20px rgb(from var(--side) r g b / .12);
 
   --size-body: 14px;
