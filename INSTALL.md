@@ -123,6 +123,7 @@ This was not tried yet: the system was tested on one computer.
 1. Close the app on every computer and make a backup.
 2. **From version 1.0.0 to 1.1.0 only:** in phpMyAdmin choose `bakeshop_db` and import `database\2026-12-28\3_migration.sql`, once. It adds the new parts and keeps all your data. If you use the sample data, import `4_migration_seed.sql` after it. Never import that one in a real shop.
    **From version 1.1.0 to 1.2.0:** import `database\2026-12-28\5_migration_1.2.sql`, once. It adds stock management and keeps all your data. `6_client_products.sql` adds the client's products with their prices and photos. It works only on a database with the sample data, and its recipes are samples.
+   **From version 1.2.0 to 1.3.0:** nothing to import. Type the shop name in **Settings**, **Company information** if it still says "Bakeshop".
 3. Copy the new files over `C:\Bakeshop`. **Keep your own** `BakeshopProduction.exe.config`: it has your password.
 4. In a real shop, an administrator now sets the prices in **Products**. Without a price, a product cannot be ordered.
 5. Do step 6, "Check the installation".

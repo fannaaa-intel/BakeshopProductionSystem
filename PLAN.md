@@ -26,6 +26,7 @@
 | 9 | Test, harden, hand over | **Built and tested.** Waits for: new passwords, the client's own data, client's signature |
 | 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
 | 11 | Stock management and the client's products | **Done**, version 1.2.0. Waits for: the client's own recipes, shelf life and low-stock levels |
+| 12 | Logos of the shop and the system | **Done**, version 1.3.0 |
 
 **Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
@@ -48,6 +49,7 @@
 | R13 | Settings, for administrators | Users, Company information, System logs, Backup and restore | 10 | Users, shop name, records of who did what, and backups are handled inside the app |
 
 | R14 | Stock management | Stock management | 11 | Staff put stock in, take it out with a reason, correct a wrong count, and see the history of one item, for products and ingredients on one page |
+| R15 | Logos and shop name | Sign in, side menu, About | 12 | People see at once whose shop it is (CJTEN'S Bakeshop) and which system it is (BakeSync) |
 
 R9 to R13 come from the client's picture that their adviser approved, received on 28 December 2026. The features follow the picture. The theme stays Blueberry. R14, the product names, the prices and the photos came from the client later on the same day.
 
@@ -204,6 +206,18 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 **Demo:** put hotdogs and ketchup in stock, bake Hotdog Bun, take 2 spoiled pieces out, correct the count, and see it all in History.
 
+### Phase 12: Logos of the shop and the system (R15)
+*The client sent two logos on 28 December 2026 and wants both. BakeSync is the system, CJTEN'S Bakeshop is the shop. Where each one goes: DESIGN.md section 3.*
+
+- [x] Both logos cleaned: the grey behind BakeSync is white now, and the grey line above CJTEN'S is cut away. The drawings are the same
+- [x] Sign-in page: BakeSync above the form, CJTEN'S in the corner
+- [x] Side menu: the cake beside the shop name, only the cake in the narrow menu
+- [x] About shows both. The app has the cake as its icon. The window title is "BakeSync - " and the shop name
+- [x] The shop name in `bakeshop_db` is CJTEN'S Bakeshop, after a backup. All 112 database checks PASS
+- [x] Tests T42 to T44 run, version 1.3.0, Release build
+
+**Demo:** open the app and look at the sign-in page, sign in and look at the menu, then open About from your name at the top right.
+
 ### A phase is finished when
 1. Its boxes are ticked and its demo works on fresh sample data.
 2. The build has no errors or warnings.
@@ -244,7 +258,7 @@ To see one material taken from two lots, open the movements of PRD-000005: flour
 
 For the members assigned to test Production. Reset to fresh sample data first. For T35 to T41 import `6_client_products.sql` too.
 
-T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. T35 to T41 are for version 1.2.0, also on that day, on a copy of the real data. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
+T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. T35 to T41 are for version 1.2.0, and T42 to T44 for version 1.3.0, also on that day, on a copy of the real data. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
@@ -289,6 +303,9 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T39 | Two people take out the last pieces at the same moment | One works, one is refused, nothing goes below zero | Passed (database check, two connections at the same moment) |
 | T40 | Sign in as viewer and open Stock management | Only History. Every change is refused | Passed on the screen, and by calling every change directly: 20 refused |
 | T41 | With the client's products: stock in, bake Hotdog Bun, sell 10 | The materials go out, 24 come in, 10 go out, 14 are left | Passed |
+| T42 | Open the sign-in page from 1000 x 640 up to 2560 x 1400, with an error message | Both logos show, nothing overlaps or is cut off | Passed at 7 sizes, two of them at 125% and 150%. The sizes were imitated inside the page, not on a real display. The first try found the logos touching in the smallest window. It is repaired |
+| T43 | Sign in and look at the menu and the window title, wide and narrow | Cake and shop name; only the cake when narrow | Passed |
+| T44 | Open About | Both logos, the version and the photo credits | Passed |
 
 ## 7. Decisions
 
@@ -318,8 +335,9 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | Egg pie | Two products, whole and slice, each with its own stock. Cutting a whole pie: take 1 whole out, put 8 slices in |
 | Who edits recipes | An administrator, directly in the database |
 | Computers | One |
-| Deadline, logo | Not set |
-| Shop name | "Bakeshop" until it is changed in Settings, Company information. The sign-in page always says "Bakeshop" |
+| Deadline | Not set |
+| Logos | Both logos of the client. BakeSync is the system, CJTEN'S Bakeshop is the shop |
+| Shop name | CJTEN'S Bakeshop. An administrator can change it in Settings, Company information. The logos are pictures and do not change with it |
 
 ## 8. Not in this version
 

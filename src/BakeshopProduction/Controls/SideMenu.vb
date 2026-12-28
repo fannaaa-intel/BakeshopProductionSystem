@@ -131,16 +131,10 @@ Public Class SideMenu
     Inherits Panel
 
     Private ReadOnly _items As New List(Of SideMenuItem)
-    Private ReadOnly _name As New CaptionLabel With {
-        .Dock = DockStyle.Top, .Height = Theme.BarHeight, .Font = Theme.BrandFont, .ForeColor = Theme.SideOnText,
-        .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(18, 0, 0, 0), .UseMnemonic = False, .AutoEllipsis = True}
+    Private ReadOnly _name As New ShopLabel With {.Dock = DockStyle.Top, .Height = Theme.BarHeight}
     Private ReadOnly _list As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(0, 8, 0, 0)}
     Private ReadOnly _tip As New ToolTip()
-    Private _shopName As String
-    Private _isNarrow As Boolean
-
     Public Sub New(shopName As String)
-        _shopName = shopName
         BackColor = Theme.Side
         Width = Theme.SideWidth
         Padding = New Padding(0, 0, 0, 16)
@@ -169,11 +163,8 @@ Public Class SideMenu
 
     ''' <summary>Icons only, to leave more room for the pages. The words show when the mouse is on an icon.</summary>
     Public Sub SetNarrow(isNarrow As Boolean)
-        _isNarrow = isNarrow
         Width = Theme.Px(If(isNarrow, Theme.SideNarrowWidth, Theme.SideWidth))
-        ShowName()
-        _name.TextAlign = If(isNarrow, ContentAlignment.MiddleCenter, ContentAlignment.MiddleLeft)
-        _name.Padding = New Padding(If(isNarrow, 0, Theme.Px(18)), 0, 0, 0)
+        _name.IsNarrow = isNarrow
         For Each item In _list.Controls.OfType(Of SideMenuItem)().Concat(Controls.OfType(Of SideMenuItem)())
             item.IsNarrow = isNarrow
             _tip.SetToolTip(item, If(isNarrow, item.Text, ""))
@@ -182,12 +173,7 @@ Public Class SideMenu
 
     ''' <summary>An administrator can change it in Settings.</summary>
     Public Sub SetShopName(shopName As String)
-        _shopName = shopName
-        ShowName()
-    End Sub
-
-    Private Sub ShowName()
-        _name.Text = If(_isNarrow, _shopName.Substring(0, 1), _shopName)
+        _name.Text = shopName
     End Sub
 
     Protected Overrides Sub Dispose(disposing As Boolean)
@@ -207,6 +193,43 @@ Public Class SideMenu
             _list.Controls.SetChildIndex(item, _items.Count - 1 - i)
         Next
         _list.ResumeLayout(True)
+    End Sub
+End Class
+
+''' <summary>The logo of the shop on a white tile, and its name beside it. In a narrow menu only the logo.</summary>
+Public Class ShopLabel
+    Inherits CaptionLabel
+
+    Private _isNarrow As Boolean
+
+    Public Sub New()
+        SetStyle(ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
+        AutoSize = False
+        UseMnemonic = False
+    End Sub
+
+    Public WriteOnly Property IsNarrow As Boolean
+        Set(value As Boolean)
+            _isNarrow = value
+            Invalidate()
+        End Set
+    End Property
+
+    Protected Overrides Sub OnTextChanged(e As EventArgs)
+        MyBase.OnTextChanged(e)
+        Invalidate()
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        Dim side = Theme.Px(36)
+        Dim tile As New Rectangle(If(_isNarrow, (Width - side) \ 2, Theme.Px(14)), (Height - side) \ 2, side, side)
+        Photos.Paint(e.Graphics, tile, "logo-cake.png", Text)
+        If _isNarrow Then Return
+        Dim left = tile.Right + Theme.Px(10)
+        Dim room As New Rectangle(left, 0, Width - left - Theme.Px(8), Height)
+        ' A long name gets smaller letters before it is cut off
+        Dim font = If(Draw.Measure(Text, Theme.BrandFont).Width <= room.Width, Theme.BrandFont, Theme.BodyStrongFont)
+        TextRenderer.DrawText(e.Graphics, Text, font, room, Theme.SideOnText, Draw.OneLine)
     End Sub
 End Class
 

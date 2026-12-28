@@ -152,7 +152,7 @@ Viewers see no buttons that change data. Only administrators see Settings and th
 
 A web page inside the app. It must feel alive and be the first sign that this is a modern system.
 
-**Layout:** two columns. The left 55% is deep blueberry (`Side`) with the pattern and the quote. The right side is `Surface`: name, date and time on top, the form in the middle, 336 px wide. Boxes and button are 44 px high here, with a person, a lock and an eye icon.
+**Layout:** two columns. The left 55% is deep blueberry (`Side`) with the pattern and the quote. The right side is `Surface`: the shop's logo, date and time on top, the BakeSync logo and the form in the middle, 336 px wide. In a window narrower than 1160 px only the time shows, without the date. Boxes and button are 44 px high here, with a person, a lock and an eye icon.
 
 **The pattern:** five by five squares of simple flat shapes taken from bread: bun, loaf, Spanish bread, wheat leaf, seeds, swirl. Mostly blueberry tones, with a few in crust gold. The quote takes the place of eight squares: "Good bread starts with a good plan." Only the last word changes, every 5 seconds: plan, count, team, morning.
 
@@ -269,7 +269,16 @@ From top to bottom: greeting, date and New production; the four figures in one s
 
 No paid control library is needed.
 
+**The logos.** BakeSync is the system, CJTEN'S Bakeshop is the shop. The logos keep their own colours; the rest of the screen stays Blueberry. They always stand on white.
+
+| Place | Logo |
+|---|---|
+| Sign in | BakeSync above the form, CJTEN'S small at the top left of the white side |
+| Side menu | Only the cake of CJTEN'S, on a white tile of 36 px, with the shop name beside it |
+| About | Both |
+| Icon of the app and its windows | The cake. BakeSync has too many small parts to read at that size |
+| Window title | "BakeSync - " and the shop name |
+
 ## 9. Still needed from the client
 
-- Shop name to show on screen (until then: "Bakeshop"). An administrator types it in Settings, Company information
-- Logo file (until then: the name in text)
+- A larger file of the CJTEN'S logo. The one we have is 480 x 483 px: enough for the screens, too small for a poster or a tarpaulin

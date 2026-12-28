@@ -1,8 +1,8 @@
 -- ============================================================
--- The client's products: names, prices and photos, from the pictures they sent on 28 Dec 2026.
+-- The client's products: names, prices and photos, from the pictures they sent on 28 Dec 2026, and the name of their shop.
 -- Run it ONCE, after 08_stock_management.sql, on a database that has the sample data.
 --
---   FROM THE CLIENT:  names, prices, photos.
+--   FROM THE CLIENT:  names, prices, photos, the shop name.
 --   SAMPLES ONLY:     recipes, days until it expires, pieces from one batch, low-stock levels.
 --                     The client had no answer for these yet. SOURCES.md says where each came from.
 --                     The shop must replace them before it bakes with them.
@@ -177,6 +177,8 @@ BEGIN
   UPDATE items SET unit_price = 5 WHERE item_code = 'FG-004';
   UPDATE items SET is_active = 0
    WHERE (item_code, item_name) IN (('FG-001','Pandesal'), ('FG-002','Ensaymada'), ('FG-003','Spanish bread'), ('FG-005','Monay'), ('FG-006','Mamon'));
+  -- Only if nobody typed another name in Settings
+  UPDATE company_info SET shop_name = 'CJTEN''S Bakeshop' WHERE company_id = 1 AND shop_name = 'Bakeshop';
   COMMIT;
 END$$
 DELIMITER ;

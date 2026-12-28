@@ -27,6 +27,9 @@ Public Class AppForm
         ClientSize = New Size(1200, 700)
         StartPosition = FormStartPosition.CenterScreen
         WindowState = FormWindowState.Maximized
+        Using file = GetType(AppForm).Assembly.GetManifestResourceStream("app.ico")
+            Icon = New Icon(file)
+        End Using
     End Sub
 
     ''' <summary>Free places in the top bar, in window coordinates. The window can be dragged there.</summary>

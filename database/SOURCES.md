@@ -16,6 +16,8 @@ Each photo was cropped to a square and resized to 600 x 600 px. Nothing else was
 
 **All other photos** (30 files, also `pan-de-coco.jpg`) come from the client, 28 December 2026. The product name and price were cut away and the picture was resized to 600 x 600 px. Also covered: a small mark of a picture tool on the egg pie, a black spot on the cheesy ensaymada, and a blue patch beside the hotdog bun. Only the client can say if they may use these pictures.
 
+**Logos** (`logo-bakesync.png`, `logo-cjtens.png`, `logo-cake.png`, `app.ico`) come from the client, 28 December 2026. Only the background was cleaned and the edges were cut. The cake is a part of the CJTEN'S logo.
+
 **Credit needed.** CC0 photos need no credit. The CC BY-SA photo (mamon) may be used only with the photographer's name, the licence and a note that it was cropped. The app shows that credit in About. The cropped version stays under the same licence.
 
 ## Recipes

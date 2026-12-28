@@ -371,9 +371,13 @@ BEGIN
     (SELECT COUNT(*) FROM items WHERE item_code IN ('FG-001','FG-002','FG-003','FG-005','FG-006') AND is_active = 0) = 5
     AND (SELECT COUNT(*) FROM production_orders p JOIN items i ON i.item_id = p.product_id WHERE i.item_code = 'FG-001') > 0);
 
+  CALL sp_check_add('Client products: the shop has its own name',
+    EXISTS (SELECT 1 FROM activity_log WHERE action = 'Changed company information' AND detail = 'Test shop') AND @shop_before = 'CJTEN''S Bakeshop');
+
   CALL sp_check_add('Stock management: stock balance still matches the movement history', (SELECT COUNT(*) FROM v_stock_mismatch) = 0);
 END$$
 DELIMITER ;
+SET @shop_before = (SELECT shop_name FROM company_info WHERE company_id = 1);
 CALL sp_self_check();
 SET TIMESTAMP = DEFAULT;
 CALL sp_revision_check();

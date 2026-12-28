@@ -8,6 +8,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>BakeshopProduction</RootNamespace>
     <StartupObject>BakeshopProduction.Program</StartupObject>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <OptionStrict>On</OptionStrict>
     <OptionExplicit>On</OptionExplicit>
@@ -15,7 +16,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- NU1900 = no internet to look up known problems. The build still works offline -->
     <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Bakeshop Production Management System</Product>
   </PropertyGroup>
 
@@ -25,6 +26,11 @@
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
     <Reference Include="System.Configuration" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same file again, for the windows and the taskbar -->
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
   <ItemGroup>

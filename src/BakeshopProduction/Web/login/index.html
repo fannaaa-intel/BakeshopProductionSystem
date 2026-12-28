@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://photos.bakeshop.example; form-action 'none'; base-uri 'none'">
   <title>Sign in</title>
   <link rel="stylesheet" href="../shared/theme.css">
   <link rel="stylesheet" href="login.css">
@@ -33,11 +33,12 @@
 
   <div class="drag"></div>
   <header>
-    <p class="brand">Bakeshop</p>
+    <img class="shop" src="https://photos.bakeshop.example/logo-cjtens.png" alt="CJTEN'S Bakeshop">
     <p class="now"><span id="date"></span><time id="time"></time></p>
   </header>
 
   <main>
+    <img class="system" src="https://photos.bakeshop.example/logo-bakesync.png" alt="BakeSync">
     <h1 id="greeting"></h1>
     <p class="lead" id="lead">Sign in to continue</p>
 

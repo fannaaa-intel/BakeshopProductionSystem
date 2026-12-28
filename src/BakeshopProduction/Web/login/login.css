@@ -64,13 +64,19 @@ p, h1 { margin: 0; }
 /* The app draws minimize, maximize and close over the last 138 px. The window can be dragged by this row. */
 header { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 162px 0 32px; app-region: drag; }
 .drag { grid-area: 1 / 1; height: 48px; z-index: 1; app-region: drag; }
-.brand { font-size: 16px; font-weight: 600; color: var(--accent); }
+/* The logo of the shop is higher than this row and hangs down from it */
+.shop { align-self: flex-start; height: clamp(64px, 12.5vh, 104px); margin-top: 12px; }
+@media (max-height: 680px) { .shop { height: 52px; } }
 .now { display: flex; gap: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .now time { color: var(--text); font-weight: 600; }
+/* No room for the date beside the logo: only the time */
+@media (max-width: 1160px) { #date { display: none; } }
 
 /* ---------- The form ---------- */
 
-main { grid-area: 2 / 2; place-self: center; width: 336px; padding-bottom: 48px; }
+main { grid-area: 2 / 2; place-self: center; width: 336px; padding-bottom: 24px; }
+/* The logo of the system. In a low window it gives room to the form. */
+.system { display: block; height: clamp(120px, 27vh, 240px); margin: 0 auto clamp(8px, 2.4vh, 24px); }
 h1 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 .lead { margin: 4px 0 28px; color: var(--muted); }
 

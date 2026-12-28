@@ -19,10 +19,10 @@ Public Class WebPageProblemDialog
         If isMissing Then
             title = "One Windows part is missing"
             body.Text = "The sign-in page needs Microsoft Edge WebView2, a free part of Windows from Microsoft." &
-                Environment.NewLine & Environment.NewLine & "Get it, install it, then open Bakeshop again."
+                Environment.NewLine & Environment.NewLine & "Get it, install it, then open BakeSync again."
         Else
             title = "The sign-in page did not open"
-            body.Text = "Close Bakeshop and open it again. If it still does not work, ask your administrator."
+            body.Text = "Close BakeSync and open it again. If it still does not work, ask your administrator."
         End If
 
         Dim buttons As New FlowLayoutPanel With {.Dock = DockStyle.Bottom, .Height = 40, .FlowDirection = FlowDirection.RightToLeft}

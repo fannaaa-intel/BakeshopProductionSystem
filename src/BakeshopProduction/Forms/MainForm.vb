@@ -51,7 +51,7 @@ Public Class MainForm
         _dashboardPage = New DashboardPage(user)
 
         SuspendLayout()
-        Text = "Bakeshop Production Management System"
+        Text = "BakeSync"
         KeyPreview = True
         BuildMenu()
         BuildBar()
@@ -302,6 +302,7 @@ Public Class MainForm
             _freshAt = data.AsOf
             ShowStale()
             _menu.SetShopName(data.ShopName)
+            Text = $"BakeSync - {data.ShopName}"
             _productionGroup.SetCount(data.InProgress, "in progress")
             _menuItems(PageName.Productions).SetCount(data.InProgress, "in progress")
             _menuItems(PageName.Orders).SetCount(data.Figures.PendingOrders, "pending")

@@ -31,7 +31,7 @@ Public Class LoginForm
         _settings = settings
         _startName = startName
         _isLocked = isLocked
-        Text = "Sign in - Bakeshop"
+        Text = "Sign in - BakeSync"
         _windowButtons.Left = ClientSize.Width - _windowButtons.Width
         Controls.Add(_view)
         Controls.Add(_windowButtons)

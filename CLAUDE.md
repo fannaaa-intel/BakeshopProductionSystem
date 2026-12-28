@@ -4,6 +4,8 @@ VB.NET Windows Forms (.NET Framework 4.8), WebView2 for the login and dashboard,
 
 Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `ARCHITECTURE.md` (layers, database, rules). For the look of the main screens, see `design/screens/` and `design/prototype.html`.
 
+The system is called BakeSync, the shop is CJTEN'S Bakeshop. Where each logo goes: `DESIGN.md` section 3.
+
 ## How to work
 - One phase of `PLAN.md` at a time. Stop at the end of the phase. Do not start the next one.
 - Before coding a phase, show a short plan and wait for my OK.

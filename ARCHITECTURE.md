@@ -48,9 +48,9 @@ BakeshopProductionSystem/
     BakeshopProduction/
       App.config       Connection string, lock time, backup folders
       Theme/           Theme.vb (colours, fonts, sizes), Icons.vb, Draw.vb, Photos.vb
-      Controls/        Buttons, tables, panels, text, date and drop-down boxes, filters, side details, tray, steps, side menu, toast, WebPageView
+      Controls/        Buttons, tables, panels, text, date and drop-down boxes, filters, side details, tray, steps, side menu, logo, toast, WebPageView
       Web/             shared/theme.css, login/, dashboard/
-      Images/          Product photos
+      Images/          Product photos and the logos (`logo-*.png`). The icon of the app is `app.ico`, beside the project file
       AppSession.vb    Which window is open: login or main
       Forms/           AppForm (window without title bar), LoginForm, MainForm. AppDialog and ActionDialog are the bases of the small windows: RecordOutput, Complete, Cancel, WriteOff, NewOrder, Item, ReceiveStock, User, Ask, Tell, About, WebPageProblem
       Pages/           AppPage and ListPage (bases), DashboardPage, ProductionsPage, NewProductionPage, OrdersPage, IngredientsPage, StockPage, StockMovementsPage, ProductsPage, BomPage, ReportsPage, UsersPage, CompanyPage, SystemLogPage, BackupPage
@@ -386,7 +386,7 @@ Roles are checked in the service, not only by hiding buttons. The database does 
 | `3_migration.sql` | 06 | A database from before version 1.1.0. It only adds; the data stays |
 | `4_migration_seed.sql` | 07 | Sample prices and orders for that same older sample database |
 | `5_migration_1.2.sql` | 08 | A database from before version 1.2.0. It only adds stock management; the data stays |
-| `6_client_products.sql` | 09 | The client's products, prices and photos, on top of the sample data. The recipes, shelf life and low-stock levels in it are samples |
+| `6_client_products.sql` | 09 | The client's shop name, products, prices and photos, on top of the sample data. The recipes, shelf life and low-stock levels in it are samples |
 
 Import a migration once, after a backup.
 
@@ -394,7 +394,7 @@ Import a migration once, after a backup.
 powershell -ExecutionPolicy Bypass -File database\make_release.ps1
 ```
 
-**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production, complete the same order, and take out the same last pieces, at the same moment. All 111 checks must say PASS. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`. You may delete `bakeshop_test` at any time: the next run makes it again. Add `-Folder 2026-12-28` to test a dated folder instead of the numbered scripts.
+**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production, complete the same order, and take out the same last pieces, at the same moment. All 112 checks must say PASS. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`. You may delete `bakeshop_test` at any time: the next run makes it again. Add `-Folder 2026-12-28` to test a dated folder instead of the numbered scripts.
 
 ```text
 powershell -ExecutionPolicy Bypass -File database\run_tests.ps1
