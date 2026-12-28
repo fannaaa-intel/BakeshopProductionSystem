@@ -98,6 +98,7 @@ Public Class AppGrid
     Private _isThumbHot As Boolean
     Private _wheel As Integer
     Private ReadOnly _onlyWhenWide As New Dictionary(Of DataGridViewColumn, Integer)
+    Private ReadOnly _weights As New Dictionary(Of DataGridViewColumn, Single)
     Private _known As Dictionary(Of Integer, String)
     Private _window As Form
     Private ReadOnly _hint As New ToolTip()
@@ -207,8 +208,18 @@ Public Class AppGrid
             column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight
         End If
         Columns.Add(column)
+        _weights.Add(column, weight)
         Return column
     End Function
+
+    ' Setting a minimum width also changes the weights of the columns. They must stay what the page asked for.
+    Protected Overrides Sub OnColumnMinimumWidthChanged(e As DataGridViewColumnEventArgs)
+        MyBase.OnColumnMinimumWidthChanged(e)
+        For Each column As DataGridViewColumn In Columns
+            Dim weight As Single
+            If _weights.TryGetValue(column, weight) AndAlso column.FillWeight <> weight Then column.FillWeight = weight
+        Next
+    End Sub
 
     ' ---------- The order of the rows ----------
 
@@ -242,6 +253,7 @@ Public Class AppGrid
     ' A report brings its own columns. The order belongs to the old ones.
     Protected Overrides Sub OnColumnRemoved(e As DataGridViewColumnEventArgs)
         MyBase.OnColumnRemoved(e)
+        _weights.Remove(e.Column)
         If e.Column.DataPropertyName = _sortColumn Then _sortColumn = ""
         _hoverHeader = -1
     End Sub

@@ -151,6 +151,7 @@ Public Class BomPage
             _photo.SetPhoto("", "")
             _newButton.Visible = False
             _grid.SetRows(New List(Of RecipeMaterial), Function(m) m.MaterialId, Function(m) "")
+            _grid.ForgetRows()   ' the first recipe is not a change, so it does not light up
             _grid.SetEmptyMessage(If(HasData OrElse _all.Count > 0, "Choose a product to see its recipe.", ""))
             _note.SetNote(NoteKind.Info, "")
             Return
