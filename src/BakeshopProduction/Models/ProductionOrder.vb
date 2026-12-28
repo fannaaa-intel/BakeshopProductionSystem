@@ -24,6 +24,13 @@ Public Class ProductionOrder
     Public Property CancelledAt As Date?
     Public Property CancelledBy As String = ""
     Public Property CancelReason As String = ""
+    ''' <summary>The customer order it is made for, or 0 for planned production.</summary>
+    Public Property OrderId As Integer
+    Public Property OrderNo As String = ""
+    Public Property CustomerName As String = ""
+    Public Property DueDate As Date?
+    ''' <summary>Planned or Order-based.</summary>
+    Public Property TypeName As String = ""
 
     ''' <summary>Good pieces that may still be recorded.</summary>
     Public ReadOnly Property StillToMake As Decimal
@@ -71,6 +78,22 @@ Public Class ProductionOutput
     Public Property RejectedQty As Decimal
     Public Property RecordedAt As Date
     Public Property RecordedBy As String = ""
+End Class
+
+''' <summary>What to look for in the list. Empty texts and days mean everything.</summary>
+Public Class ProductionFilter
+    Public Property StatusCode As String = ""
+    ''' <summary>PLANNED or ORDER.</summary>
+    Public Property TypeCode As String = ""
+    Public Property FirstDay As Date?
+    Public Property LastDay As Date?
+    Public Property Search As String = ""
+
+    Public ReadOnly Property IsEmpty As Boolean
+        Get
+            Return StatusCode = "" AndAlso TypeCode = "" AndAlso Search = "" AndAlso Not FirstDay.HasValue AndAlso Not LastDay.HasValue
+        End Get
+    End Property
 End Class
 
 ''' <summary>The rows that match a filter and a search, and how many there are of each status.</summary>

@@ -28,6 +28,7 @@ Public Class ProductionDetails
     Private ReadOnly _tray As New BunTray With {.Height = 52}
     Private ReadOnly _facts As New FactStrip With {.Height = 48}
     Private ReadOnly _steps As New StatusSteps()
+    Private ReadOnly _customer As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Text, .UseMnemonic = False, .AutoEllipsis = True, .Height = 38}
     Private ReadOnly _remarks As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Text, .UseMnemonic = False, .AutoEllipsis = True}
     Private ReadOnly _history As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Muted, .UseMnemonic = False}
     Private ReadOnly _tip As New ToolTip()
@@ -59,6 +60,7 @@ Public Class ProductionDetails
 
         _stack.AddPart(_head, 0)
         _stack.AddPart(_state, 0)
+        _stack.AddPart(_customer, 6)
         _stack.AddPart(_tray, 12)
         _stack.AddPart(_facts, 12)
         _stack.AddPart(_steps, 10)
@@ -89,7 +91,7 @@ Public Class ProductionDetails
             ShowProblem("")
             ShowHistory(New List(Of ProductionOutput))
         End If
-        For Each part In New Control() {_remarks, _facts, _state, _head}
+        For Each part In New Control() {_remarks, _customer, _facts, _state, _head}
             part.Visible = order IsNot Nothing
         Next
         ShowWhatFits()
@@ -99,6 +101,8 @@ Public Class ProductionDetails
         _photo.SetPhoto(order.ImageFile, order.ProductName)
         _product.Text = order.ProductName
         _number.Text = $"{order.ProductionNo}, for {order.ScheduledText}"
+        _customer.Visible = order.OrderId <> 0
+        If order.OrderId <> 0 Then _customer.Text = $"For {order.OrderNo}, due {Display.DateOnly(order.DueDate.Value)}{Environment.NewLine}{order.CustomerName}"
         _pill.SetStatus(order.StatusCode, order.StatusName)
         _batches.Text = Display.Batches(order.PlannedBatches)
         _tray.SetProgress(order.GoodQty, order.PlannedQty, Not isOther)

@@ -24,8 +24,9 @@
 | 7 | Record output | **Done** |
 | 8 | Complete and check stock | **Done** |
 | 9 | Test, harden, hand over | **Built and tested.** Waits for: new passwords, the client's own data, client's signature |
+| 10 | Client revision: orders, products, reports, settings, modern look | **Done**, version 1.1.0. Waits for: the client's look at it |
 
-**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of section 2.
+**Already in the folder:** the database with stock by lot, expiry dates and sample data (`database/`), the product photos, the newest database in one dated folder (`database/2026-12-28/`), and a clickable reference for the main screens (`design/prototype.html`). The app itself is in `src/`, with every screen of R1 to R8. R9 to R13 are added in Phase 10.
 
 ## 2. Requirements
 
@@ -39,6 +40,13 @@
 | R6 | Check material deductions and finished goods stock-in | Stock movements | 8 | Each completion shows every material out and the product in |
 | R7 | Track expiry dates | Stock and expiry | 1, 8 | Stock that expires first is used first. Expired stock is never used in production |
 | R8 | Modern web login | Sign in | 3 | Animated page inside the app, no database status shown |
+| R9 | Customer orders and order-based production | Orders, New production, Productions | 10 | An order goes from Pending to Completed. A production can be planned for it. Completing the order takes the products out of stock |
+| R10 | Ingredients list | Ingredients | 10 | Staff see what is good, low or out of stock and receive deliveries. An administrator adds, edits and removes ingredients |
+| R11 | Products and prices | Products | 10 | Each product shows price, stock and status. An administrator adds, edits and deletes products |
+| R12 | Reports | Reports | 10 | Production, product, order and inventory reports for any days, with a summary and a file for Excel |
+| R13 | Settings, for administrators | Users, Company information, System logs, Backup and restore | 10 | Users, shop name, records of who did what, and backups are handled inside the app |
+
+R9 to R13 come from the client's picture that their adviser approved, received on 28 December 2026. The features follow the picture. The theme stays Blueberry.
 
 **The main rule:** completing a production deducts the materials, adds the finished goods and closes the record together. If any part fails, nothing changes.
 
@@ -55,7 +63,7 @@ These apply to every phase.
 | Safe sign-in | Hashed passwords, 5 wrong tries lock the user for 15 minutes, the app locks after 15 minutes idle |
 | No silent failure | Clear message for the user, full details in a log file |
 | Fast | A page shows its first content within 1 second on the shop's computer |
-| Usable by keyboard | F5 refresh, Ctrl+N new production, Ctrl+F search, Esc close, Enter confirm |
+| Usable by keyboard | F5 refresh, Ctrl+N new, Ctrl+S save, Ctrl+F search, Esc close, Enter next box and save |
 | Recoverable | Daily backup, and a restore that was tested |
 | Traceable work | One Git commit or more per phase, with a version number shown in About |
 
@@ -159,6 +167,27 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 - [ ] Client's own products (form: `database/client_data_template.sql`), recipes and opening stock loaded
 - [ ] Client signs off
 
+### Phase 10: Client revision (R9 to R13)
+*Build notes: ARCHITECTURE.md sections 4, 6 and 7. Design: DESIGN.md sections 4 and 6.*
+
+- [x] Database: migration `06_client_revision.sql` that keeps the existing data, sample orders and prices in `07`, new checks all PASS
+- [x] Dated folder `database/2026-12-28/` with the newest schema, seed and migration
+- [x] The new parts added to `bakeshop_db` without a reset. `v_stock_mismatch` is empty
+- [x] Side menu in groups. Settings only for administrators
+- [x] Dashboard: produced today, pending orders, low stock, revenue today, planned against order-based chart, recent production
+- [x] Orders: new, confirm, plan production, complete, cancel
+- [x] New production, planned or for an order, with Start production and View recipe
+- [x] Productions list with type, from and to
+- [x] Ingredients: all, low, out of stock; receive stock; add, edit, remove
+- [x] Products: price, stock, status; add, edit, delete
+- [x] Reports: production, product, order, inventory, with Export to Excel
+- [x] Settings: users, company information, system logs, backup and restore
+- [x] Modern look on every screen, like the web pages: page heading, cards, thin scroll bars. Fast typing: Enter, Ctrl+N, Ctrl+S, Save and add another
+- [x] Tests T19 to T34 run, version 1.1.0, Release build
+- [x] `bakeshop_test` deleted at the end, as the client asked. `run_tests.ps1` makes it again when it is needed
+
+**Demo:** take an order for a product with too little stock, plan and complete its production, complete the order, and see the revenue on the dashboard.
+
 ### A phase is finished when
 1. Its boxes are ticked and its demo works on fresh sample data.
 2. The build has no errors or warnings.
@@ -168,7 +197,7 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 
 ## 5. Sample numbers for the demos
 
-From the sample data in `database/03_seed.sql`, right after a fresh import. Quantities are the same on any day. Dates count from the day of import.
+From the sample data in `database/03_seed.sql`, right after a fresh import. The sample orders in `07_client_revision_seed.sql` do not change these numbers. Quantities are the same on any day. Dates count from the day of import.
 
 | # | Sample | Expected result |
 |---|---|---|
@@ -199,7 +228,7 @@ To see one material taken from two lots, open the movements of PRD-000005: flour
 
 For the members assigned to test Production. Reset to fresh sample data first.
 
-The results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand.
+T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0.0, run by a test program that clicks and types in the real app on the database `bakeshop_test`. The members still do them once by hand. T19 to T34 are for version 1.1.0, run the same way on 28 December 2026. "Database check" means a check in `05_check.sql` or `run_tests.ps1`.
 
 | # | Do this | Expect | Result |
 |---|---|---|---|
@@ -221,13 +250,31 @@ The results are from the night of 27 to 28 December 2026, version 1.0.0, run by 
 | T16 | 5 wrong passwords | Locked, countdown shown; a correct password is refused until it ends | Passed |
 | T17 | Leave the app for 15 minutes | Locks and asks to sign in again | Passed with the time set to 6 seconds. The full 15 minutes is still to be waited once |
 | T18 | Stop MySQL, then sign in, then try from an open page | Friendly message, no crash, nothing half-saved | Passed on a separate test server, stopped in the middle of completing: nothing half-saved, and the open app went on by itself after the restart |
+| T19 | Take an order with quantity 0, then with a past due date, then right | The first two refused; the third is Pending, with the price of today | Passed. Quantity 0 refused on the screen. The date box does not offer a past day; the database refuses one too (database check) |
+| T20 | Confirm an order, plan a production for it, complete both | The production shows type Order-based and the order number. The products leave stock, the order is Completed | Passed |
+| T21 | Complete an order with too little stock | Refused; says needed and available. Expired products do not count | Passed. The app shows "Only 41 available" and offers Plan production instead of Complete order. The database refuses it too (database check) |
+| T22 | Two people complete the same order at the same moment | One works, one is refused, stock goes out once | Passed (database check, two connections at the same moment) |
+| T23 | Cancel an order without a reason, with an open production, then with a reason | The first two refused, then Cancelled with the reason shown | Passed. While the production is open the app hides Cancel order. The database refuses it, and an empty reason, too (database check) |
+| T24 | New production: Start production, for Planned and for an order | Saved and started at once. The order becomes Confirmed | Passed for an order on the screen, with Start production. For Planned, saving was tested on the screen and starting from the list |
+| T25 | Productions: filter by type and by days | Only the matching ones are shown | Passed |
+| T26 | Add an ingredient and receive stock of it | It gets the next code; a new lot; no longer out of stock | Passed. The next code was RM-020 |
+| T27 | Change a price; delete a product that was used before | Old orders keep their price. The product is only taken out of use | Passed. The old order kept its price. Deleting a used product: database check |
+| T28 | Open the four reports and export one | The totals match the database; Excel opens the file | Passed for the order report. All four open and show data. The Excel file has the right content, but it was not opened in Excel itself |
+| T29 | Add a user, sign in with it, switch it off | Works, then sign-in is refused. The last administrator cannot be removed | Passed. The last administrator: database check |
+| T30 | Change the shop name | The side menu and the reports show it | Passed |
+| T31 | Make a backup, change something, restore the backup | The change is gone, and the data from before the restore is in a new backup | Passed |
+| T32 | Sign in as staff, then as viewer | No Settings. Staff cannot change products or ingredients. The viewer cannot change anything | Passed on the screens, and by calling every change directly: 18 refused for the viewer, the 7 for administrators refused for staff |
+| T33 | Take two orders with the keyboard only: Ctrl+N, Enter, Ctrl+Enter, Ctrl+S | Both are saved, the cursor goes back to the first box | Passed |
+| T34 | Scroll a table, a product list and an open drop-down with the wheel and by dragging the thumb | They scroll, the thin bar shows, the drop-down stays open | Passed |
 
 ## 7. Decisions
 
 | Topic | Decision |
 |---|---|
 | Theme | Blueberry |
-| Other modules | They exist but belong to other teams. Build Production only, and keep the shared stock tables ready for them |
+| Other modules | Orders, products, ingredients, reports and settings are part of this system since the revision of 28 December 2026. Anything else belongs to other teams; the shared stock tables stay ready for them |
+| An order | One customer and one product, with the price of that day |
+| Revenue | Counts on the day the order is completed |
 | Expiry | Tracked for materials and finished goods |
 | Burnt or damaged pieces | They use up materials and are not added to stock |
 | Dough and fillings | Not separate items. Each recipe lists all its raw materials |
@@ -242,14 +289,18 @@ The results are from the night of 27 to 28 December 2026, version 1.0.0, run by 
 |---|---|
 | Fewer good pieces than planned | Allowed |
 | More good pieces than planned | Not allowed |
-| Who may complete, cancel and write off | Administrator and Production Staff |
-| Who edits recipes and users | An administrator, directly in the database |
+| Who may complete, cancel, write off, take orders and receive stock | Administrator and Production Staff |
+| Who changes ingredients, products, prices and settings | An administrator, in the app |
+| Who edits recipes | An administrator, directly in the database |
 | Computers | One |
-| Deadline, shop name, logo | Not set. The app shows "Bakeshop" until given |
+| Deadline, logo | Not set |
+| Shop name | "Bakeshop" until it is changed in Settings, Company information. The sign-in page always says "Bakeshop" |
 
 ## 8. Not in this version
 
-Recipe editing screen, user management screen, costing, purchasing, sales, printed reports. Each needs its own agreement first.
+Recipe editing screen, costing, purchase orders, payments and receipts, orders with more than one product, changing a product photo in the app, printed reports. Each needs its own agreement first.
+
+A new product has no recipe, so it cannot be produced until an administrator adds its recipe in the database.
 
 ## 9. Risks
 
@@ -260,3 +311,4 @@ Recipe editing screen, user management screen, costing, purchasing, sales, print
 | Sample recipes are not the shop's recipes | Client's own data is loaded in Phase 9 and checked by them |
 | Another team edits stock directly | Everyone uses the stock procedures; `v_stock_mismatch` shows any that did not |
 | Data loss | Daily backup, restored once as a test |
+| A restore replaces newer data | The app saves the data of now in a new backup first |

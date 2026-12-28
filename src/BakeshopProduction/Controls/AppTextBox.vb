@@ -48,6 +48,17 @@ Public Class AppTextBox
         End Set
     End Property
 
+    ''' <summary>Shows dots instead of the letters.</summary>
+    <DefaultValue(False)>
+    Public Property IsPassword As Boolean
+        Get
+            Return _box.UseSystemPasswordChar
+        End Get
+        Set(value As Boolean)
+            _box.UseSystemPasswordChar = value
+        End Set
+    End Property
+
     Public Property MaxLength As Integer
         Get
             Return _box.MaxLength
@@ -89,7 +100,7 @@ Public Class AppTextBox
 
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         e.Graphics.Clear(If(Parent Is Nothing, Theme.Surface, Parent.BackColor))
-        Draw.Box(e.Graphics, ClientRectangle, Theme.Px(Theme.ButtonRadius), _box.BackColor, If(_box.Focused, Theme.Accent, Theme.InputLine))
+        Draw.InputBox(e.Graphics, ClientRectangle, _box.Focused)
         If _icon <> "" Then
             TextRenderer.DrawText(e.Graphics, _icon, Theme.IconFont, New Rectangle(Theme.Px(12), 0, Theme.Px(18), Height),
                 If(_box.Focused, Theme.Accent, Theme.Muted), Draw.OneLine)

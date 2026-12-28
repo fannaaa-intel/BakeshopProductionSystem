@@ -1,10 +1,11 @@
 -- ============================================================
--- The shop's own data. Use this INSTEAD of 03_seed.sql.
+-- The shop's own data. Use this INSTEAD of the sample data (2_seed.sql in the dated folder).
 -- 1. Copy this file, for example to client_data.sql.
 -- 2. Replace every line between "FILL IN" and "END" with the shop's own.
 --    The lines there only show the form. They are not real data.
--- 3. Import order: 01_schema, 02_routines, client_data, 04_app_user.
--- 4. Add the users with set_password.ps1.
+-- 3. Import order: 1_schema (in the newest dated folder), client_data, 04_app_user.
+-- 4. Add the first administrator with set_password.ps1. The others can be added in the app.
+-- 5. Set the prices in the app: Products, Edit. Without a price, a product cannot be ordered.
 -- ============================================================
 SET NAMES utf8mb4;
 SET SESSION sql_mode = 'STRICT_ALL_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION';

@@ -10,14 +10,15 @@ For Windows 10 or 11, 64-bit. Takes about 30 minutes. Do the steps in order.
 
 ## 2. The database
 
-In phpMyAdmin choose **Import** and load these files from the `database` folder, in this order:
+In phpMyAdmin choose **Import** and load these files, in this order. The newest dated folder is `database\2026-12-28`.
 
 | Order | For practice | For the real shop |
 |---|---|---|
-| 1 | `01_schema.sql` | `01_schema.sql` |
-| 2 | `02_routines.sql` | `02_routines.sql` |
-| 3 | `03_seed.sql` (sample data) | your filled-in copy of `client_data_template.sql` |
-| 4 | `04_app_user.sql` | `04_app_user.sql` |
+| 1 | `2026-12-28\1_schema.sql` | `2026-12-28\1_schema.sql` |
+| 2 | `2026-12-28\2_seed.sql` (sample data) | your filled-in copy of `client_data_template.sql` |
+| 3 | `04_app_user.sql` | `04_app_user.sql` |
+
+This is for a **new** database. If you have one from version 1.0.0 already, go to "Update the app" at the end.
 
 Import each file once. If one shows a red message, stop and read it. Do not import the next one.
 
@@ -39,7 +40,7 @@ Import each file once. If one shows a red message, stop and read it. Do not impo
 2. In `C:\Bakeshop\BakeshopProduction.exe.config`, put the same password after `Password=`.
 3. Start the app and sign in.
 
-**The people.** Open PowerShell in the `database` folder. The password is asked for on screen.
+**The people.** The first administrator is made here. After that, an administrator adds people in the app: **Settings**, **Users**. Open PowerShell in the `database` folder. The password is asked for on screen.
 
 ```text
 powershell -ExecutionPolicy Bypass -File set_password.ps1 -Username ana -FullName "Ana Reyes" -Role "Production Staff"
@@ -48,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File set_password.ps1 -Username ana
 
 The first line adds a new person. The second gives an existing person a new password. Roles: `Administrator`, `Production Staff`, `Viewer`. If the app is in another folder, add `-AppFolder`.
 
-To stop a person from signing in, in phpMyAdmin: `UPDATE users SET is_active = 0 WHERE username = 'ana';` Do not delete users: their name is in the history.
+To stop a person from signing in: **Settings**, **Users**, **Switch off**. Do not delete users in phpMyAdmin: their name is in the history.
 
 **The `root` login of MySQL.** XAMPP has no password on it. Set one in phpMyAdmin (User accounts, `root`, `localhost`, Change password). phpMyAdmin then needs the same password in `C:\xampp\phpMyAdmin\config.inc.php`. For the backup, make a file `C:\BakeshopBackup\backup.cnf`:
 
@@ -58,7 +59,9 @@ user=root
 password=the-root-password
 ```
 
-and add `-Login C:\BakeshopBackup\backup.cnf` to the commands in step 5 and to `set_password.ps1`.
+and add `-Login C:\BakeshopBackup\backup.cnf` to the commands in step 5 and to `set_password.ps1`. For Backup and restore in the app, put the same file in `C:\Bakeshop\BakeshopProduction.exe.config`: `<add key="BackupLoginFile" value="C:\BakeshopBackup\backup.cnf" />`. If XAMPP or the backups are in another folder, change `MySqlBinFolder` and `BackupFolder` there too. These keys go inside `<appSettings>`.
+
+Anybody who can open the file `backup.cnf` can read the root password. Let only the administrator's Windows account open it.
 
 ## 5. Daily backup
 
@@ -76,7 +79,9 @@ powershell -ExecutionPolicy Bypass -File C:\Bakeshop\database\backup.ps1 -Instal
 
 Look in `C:\BakeshopBackup\backup.log` once a week: the last line must say OK. Copy the newest file to a USB drive or another computer, because a broken disk takes the backups with it.
 
-**To bring a backup back** (the database is broken or lost):
+**To go back to an older backup** while the system works: **Settings**, **Backup and restore**, choose the file, **Restore this backup**. Nobody else may be working in the app. The data of now is saved in a new backup first. This works only with backups made since version 1.1.0, and only on the computer where MySQL is.
+
+**To bring a backup back by hand** (the database is broken or lost):
 
 1. Close the app on every computer.
 2. In phpMyAdmin, rename or export the broken database first, so nothing is lost for good.
@@ -89,7 +94,8 @@ Look in `C:\BakeshopBackup\backup.log` once a week: the last line must say OK. C
 1. Sign in. The dashboard opens within a few seconds.
 2. Open every page in the menu.
 3. In phpMyAdmin: `SELECT * FROM v_stock_mismatch;` returns no rows.
-4. Leave the computer alone for 15 minutes. The app asks to sign in again.
+4. **Settings**, **Backup and restore**, **Back up now**: a new file appears in the list.
+5. Leave the computer alone for 15 minutes. The app asks to sign in again.
 
 ## A second computer
 
@@ -114,4 +120,8 @@ This was not tried yet: the system was tested on one computer.
 
 ## Update the app
 
-Close the app, make a backup, and copy the new files over `C:\Bakeshop`. **Keep your own** `BakeshopProduction.exe.config`: it has your password.
+1. Close the app on every computer and make a backup.
+2. **From version 1.0.0 to 1.1.0 only:** in phpMyAdmin choose `bakeshop_db` and import `database\2026-12-28\3_migration.sql`, once. It adds the new parts and keeps all your data. If you use the sample data, import `4_migration_seed.sql` after it. Never import that one in a real shop.
+3. Copy the new files over `C:\Bakeshop`. **Keep your own** `BakeshopProduction.exe.config`: it has your password.
+4. In a real shop, an administrator now sets the prices in **Products**. Without a price, a product cannot be ordered.
+5. Do step 6, "Check the installation".

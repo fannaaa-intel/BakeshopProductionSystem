@@ -2,7 +2,7 @@
 [hidden] { display: none !important; }
 
 html, body { height: 100%; margin: 0; }
-body { overflow: auto; background: var(--back); color: var(--text); font: var(--size-body)/1.4 var(--font); user-select: none; cursor: default; scrollbar-width: thin; }
+body { overflow: auto; background: var(--back); color: var(--text); font: var(--size-body)/1.4 var(--font); user-select: none; cursor: default; }
 
 h1, h2, p { margin: 0; }
 button { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -17,19 +17,32 @@ main {
   height: 100%;
   padding: 20px 24px;
 }
-.card { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 20px; border-radius: 8px; background: var(--surface); }
+.card { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 h2 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
-h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
+h2 span, #viewAll { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
 
-/* The scroll bar takes no room, and shows only while the mouse is over the list */
-.scroll { flex: 1; min-height: 0; overflow: hidden auto; margin-right: -14px; padding-right: 14px; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-.scroll:hover, .scroll:focus-within { scrollbar-color: var(--line) transparent; }
+#viewAll { margin: -3px -8px; padding: 3px 8px; border-radius: 6px; color: var(--accent-text); font-weight: 600; }
+#viewAll:hover { background: var(--back); }
+.under { margin: -8px 0 8px; color: var(--muted); font-size: var(--size-small); }
+.legend i { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 12px; border-radius: 3px; }
+.planned { --series: var(--accent); }
+.orders { --series: var(--order-based); }
+.legend i { background: var(--series); }
+
+/* The thin scroll bar, the same as in Draw.vb: 4px, wider and darker under the mouse, blue while it is dragged */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 40px; border: solid transparent; border-width: 4px 5px; border-radius: 7px; background: var(--scroll-thumb) padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 4px 3px; background-color: var(--input-line); }
+::-webkit-scrollbar-thumb:active { border-width: 4px 3px; background-color: var(--accent); }
+/* In a card it stands in the padding, so the words keep their place */
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; margin-right: -14px; scrollbar-gutter: stable; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---------- Greeting ---------- */
 
-.hero { grid-column: 1 / 3; display: flex; align-items: center; overflow: hidden; border-radius: 8px; background: var(--side); color: var(--side-on-text); }
+.hero { grid-column: 1 / 3; display: flex; align-items: center; overflow: hidden; border-radius: 10px; background: var(--side); color: var(--side-on-text); }
 .hello { flex: 1; min-width: 0; padding: 0 24px; }
 .hello h1 { overflow: hidden; font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; text-overflow: ellipsis; }
 .hello p { color: var(--side-text); }
@@ -59,6 +72,7 @@ h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
 
 .figures { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 8px; }
 .figure { position: relative; display: flex; align-items: center; gap: 14px; margin: 6px 0; padding: 0 16px; border-radius: 6px; }
+.figure:hover { background: var(--back); }
 .figure > strong { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .figure > div { line-height: 1.3; }
 .figure span { display: block; color: var(--muted); font-size: var(--size-small); }
@@ -122,23 +136,21 @@ h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
 .row:hover { background: var(--back); }
 .row > div { flex: 1; min-width: 0; }
 .row div span { display: block; overflow: hidden; color: var(--muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.row > .icon { align-self: start; padding-top: 2px; color: var(--accent); font-size: 14px; }
-.row time { align-self: start; padding-top: 1px; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.activity { font-size: var(--size-small); }
 .none { flex: 1; display: grid; place-items: center; color: var(--muted); text-align: center; }
 
 /* ---------- The last 7 days ---------- */
 
 .chart { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); min-height: 0; }
 .day { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; border-radius: 6px; }
-.track { position: relative; width: 24px; height: 100%; border-radius: 6px; background: var(--back); }
-.day:hover .track { background: var(--head); }
-.bar { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
+.track { display: flex; gap: 2px; height: 100%; padding: 0 6px; border-radius: 6px 6px 0 0; border-bottom: 1px solid var(--line); }
+.day:hover .track { background: var(--back); }
 /* Slides up inside its column, so the round corners keep their shape */
-.bar::after { content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--mark); transform: translateY(calc(100% - var(--share, 0) * 100%)); transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
-.day:hover .bar::after { background: var(--accent-hover); }
-.today .bar::after { background: var(--accent); }
-.value { position: absolute; left: 50%; bottom: calc(var(--share, 0) * 100% + 2px); transform: translateX(-50%); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { position: relative; width: 18px; overflow: hidden; }
+.bar::after { content: ""; position: absolute; inset: 0; border-radius: 4px 4px 0 0; background: var(--series); transform: translateY(calc(100% - var(--share, 0) * 100%)); transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.bar span { position: absolute; left: 50%; bottom: calc(var(--share, 0) * 100% + 2px); transform: translateX(-50%); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.today .bar { overflow: visible; clip-path: inset(0 -12px); }
+/* What is clipped still counts as height, and the page would scroll */
+.today .track { overflow: hidden; }
 .day label { padding-top: 6px; color: var(--muted); font-size: 12px; }
 .today label { color: var(--text); font-weight: 600; }
 
@@ -159,7 +171,7 @@ h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
 #retry:hover { background: var(--accent-hover); }
 
 /* A low screen, for example 1366 x 768 at 125%: the same parts, closer together */
-@media (max-height: 640px) {
+@media (max-height: 710px) {
   main { gap: 10px; grid-template-rows: 60px 56px minmax(202px, 1.2fr) minmax(150px, 1fr); padding: 10px 24px; }
   .card { padding: 10px 20px; }
   h2 { margin-bottom: 6px; }
@@ -167,6 +179,7 @@ h2 span { color: var(--muted); font-size: var(--size-small); font-weight: 400; }
   .hello p { font-size: var(--size-small); }
   .pattern { grid-template-columns: repeat(5, 60px); }
   .tile { height: 60px; }
+  .figures { padding: 0 8px; }
   .figure { margin: 4px 0; }
   .figure > strong { font-size: 28px; }
   .bake { padding: 8px 14px; }

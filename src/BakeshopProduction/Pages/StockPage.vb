@@ -81,7 +81,7 @@ Public Class StockPage
         _grid.Loading = True
         AddHandler _filters.ChosenChanged, AddressOf OnFilter
         AddHandler _search.TextChanged, AddressOf OnFilter
-        AddHandler _grid.SelectionChanged, Sub() If Not _grid.IsFilling Then ShowLot(Selected)
+        AddHandler _grid.CurrentCellChanged, Sub() If Not _grid.IsFilling Then ShowLot(Selected)
         AddHandler _grid.EmptyActionClick, AddressOf OnEmptyAction
         AddHandler _writeOff.Click, AddressOf OnWriteOff
     End Sub

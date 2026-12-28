@@ -76,7 +76,7 @@ Public Structure StatusValue
     End Function
 End Structure
 
-''' <summary>The one table of the app: no lines, whole row selected, read-only.
+''' <summary>The one table of the app: a header band, a thin line under each row, whole row selected, read-only.
 ''' Draws status pills and progress bars, and has empty, loading and "just changed" states.</summary>
 Public Class AppGrid
     Inherits DataGridView
@@ -87,6 +87,7 @@ Public Class AppGrid
     Private ReadOnly _highlightTimer As New Timer With {.Interval = 40}
     Private ReadOnly _emptyButton As New AppButton With {.Visible = False, .AutoSize = True}
     Private _emptyText As String = ""
+    Private _hidesSelection As Boolean
     Private _loading As Boolean
     Private _showPlaceholders As Boolean
     Private _highlighted As New List(Of DataGridViewRow)
@@ -94,6 +95,8 @@ Public Class AppGrid
     Private _hoverRow As Integer = -1
     ' Where the mouse holds the scroll thumb, or -1
     Private _thumbGrip As Integer = -1
+    Private _isThumbHot As Boolean
+    Private _wheel As Integer
     Private ReadOnly _onlyWhenWide As New Dictionary(Of DataGridViewColumn, Integer)
     Private _known As Dictionary(Of Integer, String)
     Private _window As Form
@@ -129,8 +132,8 @@ Public Class AppGrid
         ColumnHeadersHeight = Theme.Px(Theme.HeaderHeight)
         RowTemplate.Height = Theme.Px(Theme.RowHeight)
         ColumnHeadersDefaultCellStyle = New DataGridViewCellStyle With {
-            .BackColor = Theme.Surface, .ForeColor = Theme.Muted, .Font = Theme.SmallStrongFont,
-            .SelectionBackColor = Theme.Surface, .SelectionForeColor = Theme.Muted,
+            .BackColor = Theme.Head, .ForeColor = Theme.Muted, .Font = Theme.SmallStrongFont,
+            .SelectionBackColor = Theme.Head, .SelectionForeColor = Theme.Muted,
             .Alignment = DataGridViewContentAlignment.MiddleLeft, .Padding = New Padding(sidePadding, 0, sidePadding, 0),
             .WrapMode = DataGridViewTriState.False}
         DefaultCellStyle = New DataGridViewCellStyle With {
@@ -147,6 +150,7 @@ Public Class AppGrid
 
     ''' <summary>For a table that is only read: no row looks chosen.</summary>
     Public Sub HideSelection()
+        _hidesSelection = True
         DefaultCellStyle.SelectionBackColor = Theme.Surface
         TabStop = False
     End Sub
@@ -319,6 +323,7 @@ Public Class AppGrid
     Protected Overrides Sub OnMouseLeave(e As EventArgs)
         MyBase.OnMouseLeave(e)
         SetHover(-1)
+        SetThumbHot(False)
         _hint.Hide(Me)
     End Sub
 
@@ -418,16 +423,23 @@ Public Class AppGrid
         End Get
     End Property
 
+    Private ReadOnly Property RowsArea As Rectangle
+        Get
+            Return New Rectangle(0, ColumnHeadersHeight, Width, Height - ColumnHeadersHeight)
+        End Get
+    End Property
+
     ' Empty if everything fits
     Private Function ThumbBounds() As Rectangle
-        If Rows.Count = 0 OrElse LastFirstRow = 0 OrElse FirstDisplayedScrollingRowIndex < 0 Then Return Rectangle.Empty
-        Dim top = ColumnHeadersHeight + Theme.Px(4)
-        Dim track = Height - top - Theme.Px(8)
-        Dim size = Math.Max(Theme.Px(36), CInt(track * CDbl(DisplayedRowCount(False)) / Rows.Count))
-        If track <= size Then Return Rectangle.Empty
-        Dim y = top + CInt((track - size) * Math.Min(1.0, FirstDisplayedScrollingRowIndex / LastFirstRow))
-        Return New Rectangle(Width - Theme.Px(10), y, Theme.Px(6), size)
+        If Rows.Count = 0 OrElse FirstDisplayedScrollingRowIndex < 0 Then Return Rectangle.Empty
+        Return Draw.ScrollThumbBounds(RowsArea, FirstDisplayedScrollingRowIndex, Rows.Count - LastFirstRow, Rows.Count)
     End Function
+
+    Private Sub SetThumbHot(value As Boolean)
+        If value = _isThumbHot Then Return
+        _isThumbHot = value
+        Invalidate()
+    End Sub
 
     Private Sub ScrollToRow(row As Integer)
         If Rows.Count = 0 OrElse Height <= ColumnHeadersHeight Then Return
@@ -436,7 +448,11 @@ Public Class AppGrid
     End Sub
 
     Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
-        ScrollToRow(FirstDisplayedScrollingRowIndex - CInt(e.Delta / 120.0 * 3))
+        ' A touch pad sends many small steps
+        _wheel += e.Delta
+        Dim steps = _wheel \ 40
+        _wheel -= steps * 40
+        If steps <> 0 Then ScrollToRow(FirstDisplayedScrollingRowIndex - steps)
         DirectCast(e, HandledMouseEventArgs).Handled = True
     End Sub
 
@@ -457,7 +473,13 @@ Public Class AppGrid
     End Sub
 
     Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
-        If _thumbGrip >= 0 Then DragThumb(e.Y) Else MyBase.OnMouseMove(e)
+        If _thumbGrip >= 0 Then
+            DragThumb(e.Y)
+            Return
+        End If
+        Dim thumb = ThumbBounds()
+        SetThumbHot(Not thumb.IsEmpty AndAlso e.X >= thumb.X - Theme.Px(4) AndAlso e.Y > ColumnHeadersHeight)
+        MyBase.OnMouseMove(e)
     End Sub
 
     Protected Overrides Sub OnMouseUp(e As MouseEventArgs)
@@ -472,19 +494,12 @@ Public Class AppGrid
     Private Sub DragThumb(mouseY As Integer)
         Dim thumb = ThumbBounds()
         If thumb.IsEmpty Then Return
-        Dim top = ColumnHeadersHeight + Theme.Px(4)
-        Dim room = Height - top - Theme.Px(8) - thumb.Height
-        ScrollToRow(CInt(Math.Round((mouseY - _thumbGrip - top) / CDbl(room) * LastFirstRow)))
+        ScrollToRow(Draw.RowAtThumb(mouseY - _thumbGrip, RowsArea, thumb.Height, Rows.Count - LastFirstRow, Rows.Count))
     End Sub
 
     Private Sub DrawThumb(g As Graphics)
         Dim thumb = ThumbBounds()
-        If thumb.IsEmpty Then Return
-        g.SmoothingMode = SmoothingMode.AntiAlias
-        Using path = Draw.RoundedPath(thumb, thumb.Width / 2.0F), brush As New SolidBrush(If(_thumbGrip >= 0, Theme.Accent, Theme.Line))
-            g.FillPath(brush, path)
-        End Using
-        g.SmoothingMode = SmoothingMode.Default
+        If Not thumb.IsEmpty Then Draw.ScrollThumb(g, thumb, _isThumbHot, _thumbGrip >= 0)
     End Sub
 
     ' ---------- Drawing ----------
@@ -494,21 +509,36 @@ Public Class AppGrid
         If e.Handled OrElse e.ColumnIndex < 0 Then Return
         If e.RowIndex < 0 Then
             DrawHeader(e)
-            e.Handled = True
-            Return
+        Else
+            DrawCell(e)
+            DrawEdges(e)
         End If
+        e.Handled = True
+    End Sub
 
+    ' A thin line under the row, and a blue mark in front of the chosen one
+    Private Sub DrawEdges(e As DataGridViewCellPaintingEventArgs)
+        Using pen As New Pen(Theme.Head)
+            e.Graphics.DrawLine(pen, e.CellBounds.Left, e.CellBounds.Bottom - 1, e.CellBounds.Right - 1, e.CellBounds.Bottom - 1)
+        End Using
+        If _hidesSelection OrElse Not e.State.HasFlag(DataGridViewElementStates.Selected) Then Return
+        If e.ColumnIndex <> Columns.GetFirstColumn(DataGridViewElementStates.Visible).Index Then Return
+        Using brush As New SolidBrush(Theme.Accent)
+            e.Graphics.FillRectangle(brush, e.CellBounds.Left, e.CellBounds.Top, Theme.Px(4), e.CellBounds.Height)
+        End Using
+    End Sub
+
+    Private Shared Sub DrawCell(e As DataGridViewCellPaintingEventArgs)
         If TypeOf e.Value Is StatusValue Then
             Dim status = DirectCast(e.Value, StatusValue)
             e.PaintBackground(e.CellBounds, True)
-            If status.Name = "" Then
-                e.Handled = True
-                Return
-            End If
+            If status.Name = "" Then Return
             Dim pill = Draw.PillSize(status.Name)
             Dim space = ContentBounds(e)
-            Draw.Pill(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - pill.Height) \ 2, Math.Min(pill.Width, space.Width), pill.Height),
-                status.Name, Theme.StatusColors(status.Code))
+            Dim colors = Theme.StatusColors(status.Code)
+            ' On the blue of the chosen row, a soft blue or grey label would disappear
+            If colors.Back.A > 0 AndAlso e.State.HasFlag(DataGridViewElementStates.Selected) AndAlso e.CellStyle.SelectionBackColor <> Theme.Surface Then colors = New StatusColorPair(Theme.Surface, colors.Text)
+            Draw.Pill(e.Graphics, New Rectangle(space.X, space.Y + (space.Height - pill.Height) \ 2, Math.Min(pill.Width, space.Width), pill.Height), status.Name, colors)
         ElseIf TypeOf e.Value Is SignedValue Then
             Dim change = DirectCast(e.Value, SignedValue)
             e.PaintBackground(e.CellBounds, True)
@@ -533,13 +563,12 @@ Public Class AppGrid
         Else
             DrawTextCell(e)
         End If
-        e.Handled = True
     End Sub
 
     ' Drawn here so the title lines up with the cells below, with no lines between columns
     Private Shared Sub DrawHeader(e As DataGridViewCellPaintingEventArgs)
         Dim bounds = e.CellBounds
-        Using back As New SolidBrush(Theme.Surface)
+        Using back As New SolidBrush(Theme.Head)
             e.Graphics.FillRectangle(back, bounds)
         End Using
         Dim alignRight = e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
@@ -603,10 +632,11 @@ Public Class AppGrid
         Dim radius = Theme.Px(Theme.PanelRadius)
         Dim bounds As New RectangleF(0.5F, 0.5F, Width - 1, Height - 1)
         Using path = Draw.RoundedPath(bounds, radius), outside As New GraphicsPath(),
-              back As New SolidBrush(If(Parent Is Nothing, Theme.Back, Parent.BackColor))
+              back As New SolidBrush(If(Parent Is Nothing, Theme.Back, Parent.BackColor)), edge As New Pen(Theme.Line)
             outside.AddRectangle(New RectangleF(-1, -1, Width + 2, Height + 2))
             outside.AddPath(path, False)
             g.FillPath(back, outside)
+            g.DrawPath(edge, path)
         End Using
         g.SmoothingMode = SmoothingMode.Default
     End Sub

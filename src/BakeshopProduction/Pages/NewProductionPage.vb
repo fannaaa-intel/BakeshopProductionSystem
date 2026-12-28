@@ -10,6 +10,8 @@ Public Class NewProductionPage
 
     Private ReadOnly _productions As ProductionService
     Private ReadOnly _boms As BomService
+    Private ReadOnly _orders As OrderService
+    Private ReadOnly _modes As New FilterChips With {.Dock = DockStyle.Fill, .AccessibleName = "Production type"}
     Private ReadOnly _products As New ProductListBox With {.Dock = DockStyle.Fill, .AccessibleName = "Finished products"}
     Private ReadOnly _less As New AppButton With {.Dock = DockStyle.Left, .Width = 36, .Icon = Icons.Subtract, .IsQuiet = True, .AccessibleName = "One batch less"}
     Private ReadOnly _more As New AppButton With {.Dock = DockStyle.Right, .Width = 36, .Icon = Icons.Add, .IsQuiet = True, .AccessibleName = "One batch more"}
@@ -19,17 +21,25 @@ Public Class NewProductionPage
     Private ReadOnly _batches As New Label With {.Dock = DockStyle.Fill, .Font = Theme.SmallFont, .ForeColor = Theme.Muted, .Margin = New Padding(0, 6, 0, 0)}
     Private ReadOnly _grid As New AppGrid With {.Dock = DockStyle.Fill, .AccessibleName = "Material check"}
     Private ReadOnly _note As New NoteBox With {.Dock = DockStyle.Fill}
-    Private ReadOnly _save As New AppButton With {.Text = "Save as planned", .Kind = ButtonKind.Primary, .AutoSize = True, .Dock = DockStyle.Right}
+    Private ReadOnly _noOrders As New Label With {.Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter, .ForeColor = Theme.Muted, .Visible = False,
+        .Text = "No order needs a production now."}
+    Private ReadOnly _save As New AppButton With {.Text = "Save as planned", .AutoSize = True, .Dock = DockStyle.Right}
+    Private ReadOnly _start As New AppButton With {.Text = "Start production", .Icon = Icons.Play, .Kind = ButtonKind.Primary, .AutoSize = True, .Dock = DockStyle.Right, .Enabled = False}
+    Private ReadOnly _recipe As New AppButton With {.Text = "View recipe", .Icon = Icons.Book, .AutoSize = True, .Dock = DockStyle.Left}
     Private ReadOnly _backButton As New AppButton With {.Text = "Back to list", .AutoSize = True, .Dock = DockStyle.Right}
     Private ReadOnly _typing As New Timer With {.Interval = 200}
 
     Private _recipes As New List(Of ProductRecipe)
+    ' What the list shows now, to fill it again only after a change
+    Private _filled As String = ""
     Private _wantedId As Integer
+    Private _wantedOrder As Integer
     Private _isFilling As Boolean
 
-    Public Sub New(productions As ProductionService, boms As BomService)
+    Public Sub New(productions As ProductionService, boms As BomService, orders As OrderService)
         _productions = productions
         _boms = boms
+        _orders = orders
         Title = "New production"
         SuspendLayout()
         Padding = New Padding(24, 20, 24, 20)
@@ -39,8 +49,13 @@ Public Class NewProductionPage
         columns.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
         columns.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
         Dim left As New AppPanel With {.Dock = DockStyle.Fill, .Margin = New Padding(0, 0, 16, 0), .Padding = New Padding(12)}
+        _modes.AddChip("", "Planned")
+        _modes.AddChip("ORDER", "For an order")
+        Dim modeRow As New Panel With {.Dock = DockStyle.Top, .Height = 46, .Padding = New Padding(0, 0, 0, 10)}
+        modeRow.Controls.Add(_modes)
         left.Controls.Add(_products)
-        left.Controls.Add(New Label With {.Dock = DockStyle.Top, .Height = 34, .Text = "What will you bake?", .Font = Theme.BodyStrongFont, .Padding = New Padding(6, 4, 0, 0)})
+        left.Controls.Add(_noOrders)
+        left.Controls.Add(modeRow)
 
         Dim right As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 4, .Margin = New Padding(0)}
         right.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
@@ -87,6 +102,9 @@ Public Class NewProductionPage
         buttons.Controls.Add(_backButton)
         buttons.Controls.Add(New Panel With {.Dock = DockStyle.Right, .Width = 12})
         buttons.Controls.Add(_save)
+        buttons.Controls.Add(New Panel With {.Dock = DockStyle.Right, .Width = 12})
+        buttons.Controls.Add(_start)
+        buttons.Controls.Add(_recipe)
         right.Controls.Add(form, 0, 0)
         right.Controls.Add(_grid, 0, 1)
         right.Controls.Add(_note, 0, 2)
@@ -97,9 +115,16 @@ Public Class NewProductionPage
         ResumeLayout(True)
 
         _grid.Loading = True
+        _note.SetNote(NoteKind.Info, "")
+        AddHandler _modes.ChosenChanged,
+            Async Sub()
+                _wantedOrder = 0
+                Await RefreshAsync()
+            End Sub
         AddHandler _products.SelectedIndexChanged, Sub() If Not _isFilling Then OnProductChosen()
         AddHandler _pieces.TextChanged,
             Sub()
+                _start.Enabled = False
                 _typing.Stop()
                 _typing.Start()
             End Sub
@@ -111,7 +136,9 @@ Public Class NewProductionPage
             End Sub
         AddHandler _less.Click, Sub() ChangeBatches(-1)
         AddHandler _more.Click, Sub() ChangeBatches(1)
-        AddHandler _save.Click, AddressOf OnSave
+        AddHandler _save.Click, Async Sub() Await SaveAsync(_save, False)
+        AddHandler _start.Click, Async Sub() Await SaveAsync(_start, True)
+        AddHandler _recipe.Click, Sub() If Chosen IsNot Nothing Then RequestOpen(New PageRequest With {.Page = PageName.Bom, .ProductId = Chosen.ProductId})
         AddHandler _backButton.Click, Sub() RequestOpen(New PageRequest With {.Page = PageName.Productions})
         AddHandler _grid.EmptyActionClick, Async Sub() Await RefreshAsync()
     End Sub
@@ -120,29 +147,57 @@ Public Class NewProductionPage
         Return New Label With {.Text = text, .Font = Theme.SmallStrongFont, .AutoSize = True, .Margin = New Padding(0)}
     End Function
 
+    ''' <summary>The recipe of the chosen product, or of the product in the chosen order.</summary>
     Private ReadOnly Property Chosen As ProductRecipe
         Get
+            Dim order = ChosenOrder
+            If order IsNot Nothing Then Return _recipes.FirstOrDefault(Function(r) r.ProductId = order.ProductId)
             Return TryCast(_products.SelectedItem, ProductRecipe)
+        End Get
+    End Property
+
+    Private ReadOnly Property ChosenOrder As CustomerOrder
+        Get
+            Return TryCast(_products.SelectedItem, CustomerOrder)
         End Get
     End Property
 
     Public Overrides Sub Open(request As PageRequest)
         _date.SetFirstDay(Date.Today)
         If request.ProductId <> 0 Then
+            _modes.Choose("")
             _wantedId = request.ProductId
-            Dim index = _products.Items.Cast(Of ProductRecipe)().ToList().FindIndex(Function(p) p.ProductId = _wantedId)
-            If index >= 0 Then _products.SelectedIndex = index
+            _filled = ""
+        ElseIf request.OrderId <> 0 Then
+            _modes.Choose("ORDER")
+            _wantedOrder = request.OrderId
+            _filled = ""
+        ElseIf _modes.Chosen = "ORDER" AndAlso _products.Items.Count = 0 Then
+            _modes.Choose("")
         End If
         _pieces.FocusText()
     End Sub
 
+    Public Overrides Sub SaveNow()
+        _save.PerformClick()
+    End Sub
+
     ' ---------- Input ----------
 
-    ' One batch is the usual start
+    ' One batch is the usual start. For an order, it is what the customer wants.
     Private Sub OnProductChosen()
-        If Chosen Is Nothing Then Return
-        _wantedId = Chosen.ProductId
-        _pieces.Text = Display.Plain(Chosen.BatchSize)
+        Dim order = ChosenOrder
+        If order IsNot Nothing Then
+            _wantedOrder = order.OrderId
+            _pieces.Text = Display.Plain(order.Quantity)
+        ElseIf Chosen IsNot Nothing Then
+            _wantedId = Chosen.ProductId
+            _pieces.Text = Display.Plain(Chosen.BatchSize)
+        End If
+        ' Two products can start with the same number
+        _start.Enabled = False
+        _typing.Stop()
+        _typing.Start()
     End Sub
 
     ''' <summary>The typed number, or Nothing if it is not a number.</summary>
@@ -172,13 +227,23 @@ Public Class NewProductionPage
     ' ---------- The check ----------
 
     Protected Overrides Async Function LoadAsync() As Task
+        Dim mode = _modes.Chosen
         Dim recipes = Await _boms.GetRecipesAsync()
-        If IsDisposed Then Return
-        FillProducts(recipes.Where(Function(r) r.Materials.Count > 0).ToList())
+        Dim orders = If(mode = "ORDER", Await _orders.GetToProduceAsync(), New List(Of CustomerOrder))
+        If IsDisposed OrElse mode <> _modes.Chosen Then Return
+        _recipes = recipes.Where(Function(r) r.Materials.Count > 0).ToList()
+        If mode = "ORDER" Then
+            FillList(orders.Where(Function(o) _recipes.Any(Function(r) r.ProductId = o.ProductId)).Cast(Of IProductCard)().ToList())
+        Else
+            FillList(_recipes.Cast(Of IProductCard)().ToList())
+        End If
+        _save.Enabled = Chosen IsNot Nothing
+        _recipe.Enabled = Chosen IsNot Nothing
         If Chosen Is Nothing Then
-            _grid.Loading = False
-            _grid.SetEmptyMessage("No product has a recipe yet.")
-            _save.Enabled = False
+            _batches.Text = ""
+            Dim isGone = mode = "ORDER" AndAlso _wantedOrder <> 0
+            ShowNoCheck(If(isGone, "This order does not need a production any more. Choose another one.",
+                If(mode = "ORDER", "Choose an order to see the material check.", "No product has a recipe yet.")))
             Return
         End If
 
@@ -186,11 +251,7 @@ Public Class NewProductionPage
         Dim pieces = ReadPieces()
         If Not pieces.HasValue OrElse pieces.Value <= 0 OrElse pieces.Value <> Math.Floor(pieces.Value) Then
             _batches.Text = ""
-            _grid.Loading = False
-            _grid.SetEmptyMessage("Type how many pieces to see the material check.")
-            _grid.ForgetRows()
-            _grid.SetRows(New List(Of MaterialCheck), Function(m) m.MaterialId, Function(m) "")
-            _note.SetNote(NoteKind.Info, "")
+            ShowNoCheck("Type how many pieces to see the material check.")
             Return
         End If
 
@@ -201,9 +262,21 @@ Public Class NewProductionPage
         _grid.Loading = False
         _grid.ForgetRows()
         _grid.SetRows(check, Function(m) m.MaterialId, Function(m) "")
-        _batches.Text = $"{Display.Batches(check(0).Batches)} of {Display.Quantity(product.BatchSize, 0)} pieces"
+        Dim order = ChosenOrder
+        _batches.Text = $"{Display.Batches(check(0).Batches)} of {Display.Quantity(product.BatchSize, 0)} pieces" &
+            If(order Is Nothing, "", $". For {order.OrderNo}, {order.CustomerName}: {order.QuantityText} due {order.DueText}")
+        _start.Enabled = check.All(Function(m) m.ShortQty <= 0)
         ShowResult(check, pieces.Value)
     End Function
+
+    Private Sub ShowNoCheck(message As String)
+        _start.Enabled = False
+        _grid.Loading = False
+        _grid.SetEmptyMessage(message)
+        _grid.ForgetRows()
+        _grid.SetRows(New List(Of MaterialCheck), Function(m) m.MaterialId, Function(m) "")
+        _note.SetNote(NoteKind.Info, "")
+    End Sub
 
     Private Sub ShowResult(check As List(Of MaterialCheck), pieces As Decimal)
         Dim shortOnes = check.Where(Function(m) m.ShortQty > 0).Select(Function(m) m.MaterialName).ToList()
@@ -222,49 +295,78 @@ Public Class NewProductionPage
         _grid.SetEmptyMessage(message, "Try again")
     End Sub
 
-    ' Fills the list only if the products changed, and keeps the chosen one
-    Private Sub FillProducts(recipes As List(Of ProductRecipe))
-        Dim isSame = recipes.Select(Function(r) $"{r.ProductId}|{r.ProductName}|{r.BatchSize}").SequenceEqual(_recipes.Select(Function(r) $"{r.ProductId}|{r.ProductName}|{r.BatchSize}"))
-        _recipes = recipes
-        If isSame Then Return
-        Dim isFirst = _products.Items.Count = 0
+    ' Fills the list only if something in it changed, and keeps the chosen line
+    Private Sub FillList(cards As List(Of IProductCard))
+        Dim now = _modes.Chosen & "|" & String.Join("|", cards.Select(Function(c) $"{KeyOf(c)}, {c.CardTitle}, {c.CardText}"))
+        _products.Visible = cards.Count > 0
+        _noOrders.Visible = cards.Count = 0 AndAlso _modes.Chosen = "ORDER"
+        If now = _filled Then Return
+        Dim before = KeyOf(TryCast(_products.SelectedItem, IProductCard))
+        _filled = now
         _isFilling = True
         _products.Items.Clear()
-        _products.Items.AddRange(recipes.Cast(Of Object)().ToArray())
-        _products.SelectedItem = If(recipes.FirstOrDefault(Function(r) r.ProductId = _wantedId), recipes.FirstOrDefault())
+        _products.Items.AddRange(cards.Cast(Of Object)().ToArray())
+        Dim wanted = If(_modes.Chosen = "ORDER", $"order {_wantedOrder}", $"product {_wantedId}")
+        Dim found = cards.FirstOrDefault(Function(c) KeyOf(c) = wanted)
+        ' Never another customer's order in place of the chosen one
+        If found Is Nothing AndAlso Not (_modes.Chosen = "ORDER" AndAlso _wantedOrder <> 0) Then found = cards.FirstOrDefault()
+        _products.SelectedItem = found
         _isFilling = False
-        If isFirst AndAlso _pieces.Text = "" Then OnProductChosen()
-        _save.Enabled = recipes.Count > 0
+        If found Is Nothing Then _pieces.Text = ""
+        If KeyOf(TryCast(_products.SelectedItem, IProductCard)) <> before Then OnProductChosen()
     End Sub
+
+    Private Shared Function KeyOf(card As IProductCard) As String
+        If card Is Nothing Then Return ""
+        Dim order = TryCast(card, CustomerOrder)
+        Return If(order Is Nothing, $"product {DirectCast(card, ProductRecipe).ProductId}", $"order {order.OrderId}")
+    End Function
 
     ' ---------- Saving ----------
 
-    Private Async Sub OnSave(sender As Object, e As EventArgs)
-        If Chosen Is Nothing OrElse _save.Working Then Return
+    Private Async Function SaveAsync(button As AppButton, startNow As Boolean) As Task
+        If Chosen Is Nothing OrElse _save.Working OrElse _start.Working Then Return
         Dim pieces = ReadPieces()
         If Not pieces.HasValue Then
             Toast.Show(Me, ToastKind.Error, "Type how many pieces to make.")
             _pieces.FocusText()
             Return
         End If
-        _save.Working = True
-        Dim order As ProductionOrder
+        button.Working = True
+        Dim made As ProductionOrder
+        Dim problem = ""
         Try
-            order = Await _productions.CreateAsync(Chosen.ProductId, pieces.Value, _date.Value, _remarks.Text)
+            made = Await _productions.CreateAsync(Chosen.ProductId, If(ChosenOrder Is Nothing, 0, ChosenOrder.OrderId), pieces.Value, _date.Value, _remarks.Text)
+            If startNow Then
+                Try
+                    Await _productions.StartAsync(made.ProductionId)
+                Catch ex As Exception
+                    ' It is saved. Only starting did not work, so the list opens with the planned production.
+                    problem = AppErrors.MessageFor(ex, "Start a new production")
+                End Try
+            End If
         Catch ex As Exception
             If IsDisposed Then Return
             AppErrors.Show(Me, ex, "Create a production")
             _pieces.FocusText()
             Return
         Finally
-            If Not IsDisposed Then _save.Working = False
+            If Not IsDisposed Then button.Working = False
         End Try
         If IsDisposed Then Return
-        Toast.Show(Me, ToastKind.Success, If(order.ProductionNo = "", "Production planned", $"Production {order.ProductionNo} planned"))
+        Dim name = If(made.ProductionNo = "", "Production", "Production " & made.ProductionNo)
+        If problem = "" Then
+            Toast.Show(Me, ToastKind.Success, $"{name} {If(startNow, "started", "planned")}")
+        Else
+            Toast.Show(Me, ToastKind.Error, $"{name} is planned, but not started. {problem}")
+        End If
         _remarks.Text = ""
-        _pieces.Text = Display.Plain(Chosen.BatchSize)
-        RequestOpen(New PageRequest With {.Page = PageName.Productions, .ProductionId = order.ProductionId})
-    End Sub
+        _wantedOrder = 0
+        If ChosenOrder Is Nothing Then _pieces.Text = Display.Plain(Chosen.BatchSize)
+        ' The next one starts as a planned production again
+        _modes.Choose("")
+        RequestOpen(New PageRequest With {.Page = PageName.Productions, .ProductionId = made.ProductionId})
+    End Function
 
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing Then _typing.Dispose()

@@ -9,16 +9,17 @@ Public Class MainForm
     Inherits AppForm
 
     Private Const RefreshMs As Integer = 30000
-    Private Const ShopName As String = "Bakeshop"
 
     Private ReadOnly _user As UserAccount
     Private ReadOnly _services As AppServices
     Private ReadOnly _timer As New Timer With {.Interval = RefreshMs}
 
-    Private ReadOnly _menu As New SideMenu(ShopName) With {.Dock = DockStyle.Left, .TabIndex = 0}
+    Private ReadOnly _menu As New SideMenu("Bakeshop") With {.Dock = DockStyle.Left, .TabIndex = 0}
     Private ReadOnly _bar As New CaptionPanel With {.Dock = DockStyle.Top, .Height = Theme.BarHeight, .BackColor = Theme.Bar, .TabIndex = 2}
-    Private ReadOnly _title As New CaptionLabel With {.Dock = DockStyle.Fill, .Font = Theme.PageTitleFont, .ForeColor = Theme.BarText,
-        .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(21, 0, 0, 0), .UseMnemonic = False}
+    Private ReadOnly _title As New CaptionLabel With {.Dock = DockStyle.Top, .Height = 33, .Font = Theme.PageTitleFont, .ForeColor = Theme.BarText,
+        .TextAlign = ContentAlignment.BottomLeft, .UseMnemonic = False}
+    Private ReadOnly _subtitle As New CaptionLabel With {.Dock = DockStyle.Fill, .Font = Theme.SmallFont, .ForeColor = Theme.BarMuted, .Padding = New Padding(1, 0, 0, 0),
+        .TextAlign = ContentAlignment.TopLeft, .UseMnemonic = False, .AutoEllipsis = True}
     Private ReadOnly _stale As New CaptionLabel With {.Dock = DockStyle.Right, .AutoSize = False, .Width = 340, .Font = Theme.SmallFont, .ForeColor = Theme.ExpiringText,
         .TextAlign = ContentAlignment.MiddleRight, .Visible = False}
     Private ReadOnly _pageArea As New Panel With {.Dock = DockStyle.Fill, .TabIndex = 1}
@@ -27,13 +28,17 @@ Public Class MainForm
 
     Private ReadOnly _pages As New Dictionary(Of PageName, AppPage)
     Private ReadOnly _menuItems As New Dictionary(Of PageName, SideMenuItem)
+    ''' <summary>One line under the title that says what the page is for.</summary>
+    Private ReadOnly _about As New Dictionary(Of PageName, String)
+    Private _productionGroup As SideMenuItem
+    Private _inventoryGroup As SideMenuItem
     Private ReadOnly _dashboardPage As DashboardPage
     Private _current As AppPage
     Private _isRefreshing As Boolean
     Private _refreshAgain As Boolean
     Private _lastFailed As Boolean
     Private _freshAt As Date?
-    Private _seenActivity As HashSet(Of String)
+    Private _seenCompleted As HashSet(Of Integer)
 
     ''' <summary>The user chose to sign out.</summary>
     Public Event SignOutRequested()
@@ -86,24 +91,48 @@ Public Class MainForm
     ' ---------- Building ----------
 
     Private Sub BuildMenu()
-        AddMenuItem(PageName.Dashboard, Icons.Home, "Dashboard")
-        AddMenuItem(PageName.Productions, Icons.List, "Productions")
-        AddMenuItem(PageName.Bom, Icons.Book, "Bill of materials")
-        AddMenuItem(PageName.Stock, Icons.Box, "Stock and expiry")
-        AddMenuItem(PageName.Movements, Icons.Movements, "Stock movements")
+        AddMenuItem(PageName.Dashboard, Icons.Home, "Dashboard", "What happens in the bakeshop today")
+        _productionGroup = AddMenuGroup(PageName.Productions, Icons.Production, "Production")
+        AddMenuItem(PageName.Productions, Icons.List, "Production list", "Every bake: planned, in progress and done", _productionGroup)
+        If _user.CanEdit Then AddMenuItem(PageName.NewProduction, Icons.Add, "New production", "Choose a product, type the pieces and check the materials", _productionGroup)
+        AddMenuItem(PageName.Orders, Icons.Cart, "Orders", "What customers ordered and when they need it")
+        _inventoryGroup = AddMenuGroup(PageName.Ingredients, Icons.Box, "Inventory")
+        AddMenuItem(PageName.Ingredients, Icons.Ingredients, "Ingredients", "What is in the storeroom, and what runs low", _inventoryGroup)
+        AddMenuItem(PageName.Stock, Icons.Calendar, "Stock and expiry", "Every lot with its expiry date", _inventoryGroup)
+        AddMenuItem(PageName.Movements, Icons.Movements, "Stock movements", "Everything that came in and went out", _inventoryGroup)
+        Dim products = AddMenuGroup(PageName.Products, Icons.Shop, "Products")
+        AddMenuItem(PageName.Products, Icons.Tag, "Products and prices", "What the shop sells, with price and stock", products)
+        AddMenuItem(PageName.Bom, Icons.Book, "Bill of materials", "The recipe of each product", products)
+        AddMenuItem(PageName.Reports, Icons.Report, "Reports", "Figures for any days, ready for Excel")
+        If _user.IsAdmin Then
+            Dim settings = AddMenuGroup(PageName.Users, Icons.Settings, "Settings")
+            AddMenuItem(PageName.Users, Icons.People, "Users", "Who may sign in, and what they may do", settings)
+            AddMenuItem(PageName.Company, Icons.Company, "Company information", "The name and address of the shop", settings)
+            AddMenuItem(PageName.SystemLog, Icons.History, "System logs", "Who did what, and when", settings)
+            AddMenuItem(PageName.Backup, Icons.Backup, "Backup and restore", "Keep a safe copy of all data", settings)
+        End If
         _menu.AddBottomItem(Icons.SignOut, "Sign out", Sub() RaiseEvent SignOutRequested())
     End Sub
 
-    Private Sub AddMenuItem(page As PageName, icon As String, text As String)
-        _menuItems.Add(page, _menu.AddItem(icon, text, Sub() ShowPage(New PageRequest With {.Page = page})))
+    Private Sub AddMenuItem(page As PageName, icon As String, text As String, about As String, Optional group As SideMenuItem = Nothing)
+        _about.Add(page, about)
+        _menuItems.Add(page, _menu.AddItem(icon, text, Sub() ShowPage(New PageRequest With {.Page = page}), group))
     End Sub
+
+    ''' <summary>A line that opens its first page and shows the lines below it.</summary>
+    Private Function AddMenuGroup(firstPage As PageName, icon As String, text As String) As SideMenuItem
+        Return _menu.AddItem(icon, text, Sub() ShowPage(New PageRequest With {.Page = firstPage}))
+    End Function
 
     Private Sub BuildBar()
         Dim windowButtons As New WindowButtons With {.Dock = DockStyle.Right}
         Dim userHolder As New CaptionPanel With {.Dock = DockStyle.Right, .Width = _userButton.WantedWidth() + 12, .Padding = New Padding(0, 4, 12, 4)}
         _userButton.Dock = DockStyle.Fill
         userHolder.Controls.Add(_userButton)
-        _bar.Controls.Add(_title)
+        Dim heading As New CaptionPanel With {.Dock = DockStyle.Fill, .Padding = New Padding(21, 0, 0, 0)}
+        heading.Controls.Add(_subtitle)
+        heading.Controls.Add(_title)
+        _bar.Controls.Add(heading)
         _bar.Controls.Add(_stale)
         _bar.Controls.Add(userHolder)
         _bar.Controls.Add(windowButtons)
@@ -122,7 +151,18 @@ Public Class MainForm
     Private Function CreatePage(name As PageName) As AppPage
         Select Case name
             Case PageName.Productions : Return New ProductionsPage(_services.Productions, _user.CanEdit)
-            Case PageName.NewProduction : Return New NewProductionPage(_services.Productions, _services.Boms)
+            Case PageName.NewProduction : Return New NewProductionPage(_services.Productions, _services.Boms, _services.Orders)
+            Case PageName.Orders : Return New OrdersPage(_services.Orders, _services.Items, _user.CanEdit)
+            Case PageName.Ingredients : Return New IngredientsPage(_services.Items, _services.Stock, _user)
+            Case PageName.Products : Return New ProductsPage(_services.Items, _user)
+            Case PageName.Reports : Return New ReportsPage(_services.Reports)
+            Case PageName.Users : Return New UsersPage(_services.Settings, _user)
+            Case PageName.Company : Return New CompanyPage(_services.Settings)
+            Case PageName.SystemLog : Return New SystemLogPage(_services.Settings)
+            Case PageName.Backup
+                Dim page As New BackupPage(_services.Backups)
+                AddHandler page.Restored, Sub() RaiseEvent SignOutRequested()
+                Return page
             Case PageName.Bom : Return New BomPage(_services.Boms, _user.CanEdit)
             Case PageName.Stock : Return New StockPage(_services.Stock, _user.CanEdit)
             Case PageName.Movements : Return New StockMovementsPage(_services.Stock)
@@ -160,7 +200,8 @@ Public Class MainForm
         End If
 
         _title.Text = page.Title
-        _menu.SetCurrent(_menuItems(If(request.Page = PageName.NewProduction, PageName.Productions, request.Page)))
+        _subtitle.Text = _about(request.Page)
+        _menu.SetCurrent(_menuItems(request.Page))
         ShowStale()
         If previous IsNot Nothing Then OnRefreshWanted()
     End Sub
@@ -183,7 +224,9 @@ Public Class MainForm
             Case Keys.F5
                 OnRefreshWanted()
             Case Keys.Control Or Keys.N
-                ShowPage(New PageRequest With {.Page = PageName.NewProduction})
+                If Not _current.StartNew() Then ShowPage(New PageRequest With {.Page = PageName.NewProduction})
+            Case Keys.Control Or Keys.S
+                _current.SaveNow()
             Case Keys.Control Or Keys.F
                 FindProduction()
             Case Else
@@ -213,7 +256,7 @@ Public Class MainForm
     ' Also runs when the window comes back after the idle lock
     Protected Overrides Sub OnVisibleChanged(e As EventArgs)
         MyBase.OnVisibleChanged(e)
-        If Not IsHandleCreated OrElse _seenActivity Is Nothing Then Return
+        If Not IsHandleCreated OrElse _seenCompleted Is Nothing Then Return
         _timer.Enabled = Visible
         If Visible Then OnRefreshWanted()
     End Sub
@@ -247,12 +290,21 @@ Public Class MainForm
         If _current IsNot _dashboardPage Then Await _current.RefreshAsync()
         If IsDisposed Then Return
         Try
+            If Not Await _services.IsAccountUnchangedAsync() Then
+                EndSession()
+                Return
+            End If
             Dim data = Await _services.Dashboard.GetAsync()
             If IsDisposed Then Return
             _lastFailed = False
             _freshAt = data.AsOf
             ShowStale()
-            _menuItems(PageName.Productions).SetCount(data.Figures.InProgress, "in progress")
+            _menu.SetShopName(data.ShopName)
+            _productionGroup.SetCount(data.InProgress, "in progress")
+            _menuItems(PageName.Productions).SetCount(data.InProgress, "in progress")
+            _menuItems(PageName.Orders).SetCount(data.Figures.PendingOrders, "pending")
+            _inventoryGroup.SetCount(data.Figures.LowItems + data.LotsToWatch, "to watch")
+            _menuItems(PageName.Ingredients).SetCount(data.Figures.LowItems, "low or out of stock")
             _menuItems(PageName.Stock).SetCount(data.LotsToWatch, "lots expired or expiring soon")
             _dashboardPage.ShowData(data)
             TellCompleted(data)
@@ -266,6 +318,16 @@ Public Class MainForm
         End Try
     End Function
 
+    ''' <summary>An administrator changed this account. An open window is finished first: the next refresh asks again.</summary>
+    Private Sub EndSession()
+        If IsDisposed OrElse Not Visible OrElse Application.OpenForms.OfType(Of AppDialog)().Any() Then Return
+        _timer.Stop()
+        Using dialog As New TellDialog("Please sign in again", "An administrator changed your account.", "Sign in again")
+            dialog.ShowOver(Me)
+        End Using
+        If Not IsDisposed AndAlso Visible Then RaiseEvent SignOutRequested()
+    End Sub
+
     ' The dashboard says it in its own banner
     Private Sub ShowStale()
         Dim onlyThisPage = Not _lastFailed AndAlso _current.RefreshFailed
@@ -275,13 +337,12 @@ Public Class MainForm
 
     ''' <summary>A message when somebody else completes a production.</summary>
     Private Sub TellCompleted(data As DashboardData)
-        If _seenActivity IsNot Nothing Then
-            Dim completed = data.Activity.Where(Function(a) a.Kind = "COMPLETED" AndAlso a.UserId <> _user.UserId AndAlso Not _seenActivity.Contains(a.Key))
-            For Each item In completed.Take(3)
-                Toast.Show(Me, ToastKind.Success, $"Production {item.Reference} completed")
+        If _seenCompleted IsNot Nothing Then
+            For Each item In data.Completed.Where(Function(c) c.UserId <> _user.UserId AndAlso Not _seenCompleted.Contains(c.ProductionId)).Take(3)
+                Toast.Show(Me, ToastKind.Success, $"Production {item.ProductionNo} completed")
             Next
         End If
-        _seenActivity = New HashSet(Of String)(data.Activity.Select(Function(a) a.Key))
+        _seenCompleted = New HashSet(Of Integer)(data.Completed.Select(Function(c) c.ProductionId))
     End Sub
 
     Protected Overrides Sub Dispose(disposing As Boolean)

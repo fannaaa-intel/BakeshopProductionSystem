@@ -27,10 +27,10 @@
     </section>
 
     <section class="card figures" aria-label="Figures">
-      <div class="figure"><strong id="planned"></strong><div>Planned<span id="plannedNote"></span></div></div>
-      <div class="figure"><strong id="inProgress"></strong><div>In progress<span id="inProgressNote"></span></div></div>
-      <div class="figure"><strong id="good"></strong><div>Good today<span>pieces</span></div></div>
-      <div class="figure"><strong id="rejected"></strong><div>Rejected today<span id="rejectedNote"></span></div></div>
+      <button type="button" class="figure" data-page="produced"><strong id="produced"></strong><div>Produced today<span id="producedNote"></span></div></button>
+      <button type="button" class="figure" data-page="pending"><strong id="pending"></strong><div>Pending orders<span id="pendingNote"></span></div></button>
+      <button type="button" class="figure" data-page="low"><strong id="low"></strong><div>Low stock items<span id="lowNote"></span></div></button>
+      <button type="button" class="figure" data-page="revenue"><strong id="revenue"></strong><div>Today's revenue<span id="revenueNote"></span></div></button>
     </section>
 
     <section class="card">
@@ -50,15 +50,16 @@
     </section>
 
     <section class="card">
-      <h2>Good pieces, last 7 days <span id="total"></span></h2>
+      <h2>Production overview <span class="legend"><i class="planned"></i>Planned <i class="orders"></i>Order-based</span></h2>
+      <p class="under" id="total"></p>
       <div class="chart" id="chart"></div>
       <p class="none" id="noChart" hidden>No pieces were counted in the last 7 days.</p>
     </section>
 
     <section class="card">
-      <h2>Latest activity</h2>
-      <div class="list scroll" id="activity"></div>
-      <p class="none" id="noActivity" hidden>What people do will show here.</p>
+      <h2>Recent production <button type="button" id="viewAll">View all</button></h2>
+      <div class="list scroll" id="recent"></div>
+      <p class="none" id="noRecent" hidden>New productions will show here.</p>
     </section>
   </main>
 

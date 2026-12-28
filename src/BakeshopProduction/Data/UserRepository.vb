@@ -45,6 +45,15 @@ Public Class UserRepository
         Return rows.FirstOrDefault()
     End Function
 
+    ''' <summary>The role this person has now, or an empty text if they may not sign in any more.</summary>
+    Public Async Function GetRoleNowAsync(userId As Integer) As Task(Of String)
+        Dim rows = Await _database.QueryAsync(
+            "SELECT r.role_name FROM users u JOIN roles r ON r.role_id = u.role_id WHERE u.user_id = @id AND u.is_active = 1",
+            Sub(p) p.AddWithValue("@id", userId),
+            Function(row) row.Text("role_name")).ConfigureAwait(False)
+        Return If(rows.FirstOrDefault(), "")
+    End Function
+
     ''' <summary>The tries of the last 24 hours for this username, oldest first.</summary>
     Public Function GetRecentAttemptsAsync(username As String) As Task(Of List(Of SignInAttempt))
         Return _database.QueryAsync(

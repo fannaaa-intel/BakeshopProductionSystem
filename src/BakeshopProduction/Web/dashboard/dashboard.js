@@ -27,6 +27,11 @@
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const pieces = (n) => Math.round(n).toLocaleString("en-US");
+  /** ₱288, and ₱288.50 only if there are centavos. */
+  const pesos = (n) => {
+    const whole = Math.abs(n - Math.round(n)) < 0.005;
+    return `₱${n.toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+  };
   const time = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const shortDate = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
   const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -52,17 +57,17 @@
 
   /** Counts from the number on screen to the new one. */
   const counting = new WeakMap();
-  const count = (element, target) => {
+  const count = (element, target, write = pieces) => {
     const from = counting.get(element)?.target ?? 0;
     if (counting.has(element) && from === target) return false;
     const run = { target };
     counting.set(element, run);
-    if (calm.matches || document.hidden || from === target) { setText(element, pieces(target)); return true; }
+    if (calm.matches || document.hidden || from === target) { setText(element, write(target)); return true; }
     const start = performance.now();
     const step = (now) => {
       if (counting.get(element) !== run) return;
       const part = Math.min(1, Math.max(0, now - start) / 700);
-      setText(element, pieces(from + (target - from) * (1 - (1 - part) ** 3)));
+      setText(element, write(part < 1 ? from + (target - from) * (1 - (1 - part) ** 3) : target));
       if (part < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -111,16 +116,18 @@
   // ---------- Four figures ----------
 
   const showFigures = (f, now) => {
-    const figure = (id, value) => { if (count($(id), value)) light($(id).parentElement); };
-    figure("planned", f.planned);
-    figure("inProgress", f.inProgress);
-    figure("good", f.goodToday);
-    figure("rejected", f.rejectedToday);
-    setText($("plannedNote"), f.late ? `${f.late} late` : f.nextDate ? `Next: ${dayWords(new Date(f.nextDate), now)}` : "Nothing waiting");
-    setText($("inProgressNote"), f.ready ? `${f.ready} ready to complete` : f.inProgress ? "Still baking" : "Nothing baking");
+    const figure = (id, value, write) => { if (count($(id), value, write)) light($(id).parentElement); };
+    figure("produced", f.goodToday);
+    figure("pending", f.pendingOrders);
+    figure("low", f.lowItems);
+    figure("revenue", f.revenueToday, pesos);
     const all = f.goodToday + f.rejectedToday;
-    setText($("rejectedNote"), all ? `${(f.rejectedToday / all * 100).toFixed(1)}% of ${pieces(all)}` : "pieces");
+    setText($("producedNote"), f.rejectedToday ? `${pieces(f.rejectedToday)} rejected of ${pieces(all)}` : "pieces");
+    setText($("pendingNote"), !f.pendingOrders ? "Nothing waiting" : midnight(new Date(f.nextDue)) < midnight(now) ? "One is late" : `Next due: ${dayWords(new Date(f.nextDue), now)}`);
+    setText($("lowNote"), !f.lowItems ? "All are good" : f.outItems ? `${f.outItems} out of stock` : "None out of stock");
+    setText($("revenueNote"), f.ordersToday === 1 ? "1 order completed" : `${f.ordersToday || "No"} orders completed`);
   };
+  document.querySelectorAll(".figure").forEach((figure) => figure.addEventListener("click", () => open(figure.dataset.page)));
 
   // ---------- Today's bakes ----------
 
@@ -149,6 +156,7 @@
 
   const updateBake = (card, bake, now) => {
     const find = (selector) => card.querySelector(selector);
+    setText(find(".name strong"), bake.productName);
     const isLate = bake.statusCode === "PLANNED" && daysAgo(new Date(bake.scheduledDate), now) > 0;
     const pill = find(".pill");
     pill.className = `pill ${isLate ? "LATE" : bake.isReady ? "READY" : bake.statusCode}`;
@@ -220,6 +228,7 @@
       row.addEventListener("click", () => m.lotId ? open("lot", m.lotId) : open("item", m.itemId));
       return row;
     }, (row, m) => {
+      row.firstChild.firstChild.data = m.itemName;
       setText(row.querySelector("span"), m.detail);
       const pill = row.querySelector(".pill");
       pill.className = `pill ${m.stateCode}`;
@@ -240,11 +249,11 @@
   const hideTip = () => tip.classList.remove("show");
 
   const showDays = (days, now) => {
-    const most = Math.max(...days.map((d) => d.good));
-    const hasAny = days.some((d) => d.good + d.rejected > 0);
+    const most = Math.max(...days.map((d) => Math.max(d.planned, d.forOrders)));
+    const hasAny = days.some((d) => d.planned + d.forOrders + d.rejected > 0);
     $("chart").hidden = !hasAny;
     $("noChart").hidden = hasAny;
-    setText($("total"), hasAny ? `${pieces(days.reduce((sum, d) => sum + d.good, 0))} in total` : "");
+    setText($("total"), hasAny ? `Good pieces in the last 7 days: ${pieces(days.reduce((sum, d) => sum + d.planned + d.forOrders, 0))}` : "");
     if (!hasAny) return hideTip();
 
     sync($("chart"), days, (d) => d.day, () => {
@@ -252,7 +261,11 @@
       day.tabIndex = 0;
       day.setAttribute("role", "img");
       const track = make("div", "track");
-      track.append(make("div", "bar"), make("span", "value"));
+      for (const kind of ["planned", "orders"]) {
+        const bar = make("div", `bar ${kind}`);
+        bar.append(make("span"));
+        track.append(bar);
+      }
       day.append(track, make("label"));
       for (const type of ["pointerenter", "focus"]) day.addEventListener(type, () => showTip(day));
       for (const type of ["pointerleave", "blur"]) day.addEventListener(type, hideTip);
@@ -261,35 +274,42 @@
       const date = new Date(d.day), isToday = daysAgo(date, now) === 0;
       if (isNew) void day.offsetWidth;
       day.classList.toggle("today", isToday);
-      // The highest column leaves room for its number
-      const track = day.querySelector(".track");
-      requestAnimationFrame(() => track.style.setProperty("--share", most > 0 ? (d.good / most * 0.84).toFixed(4) : "0"));
-      setText(day.querySelector(".value"), isToday ? pieces(d.good) : "");
+      for (const [kind, value] of [["planned", d.planned], ["orders", d.forOrders]]) {
+        const bar = day.querySelector(`.bar.${kind}`);
+        // The highest column leaves room for its number
+        requestAnimationFrame(() => bar.style.setProperty("--share", most > 0 ? (value / most * 0.84).toFixed(4) : "0"));
+        setText(bar.firstChild, isToday && value > 0 ? pieces(value) : "");
+      }
       setText(day.querySelector("label"), isToday ? "Today" : DAYS[date.getDay()].slice(0, 3));
-      day.dataset.tip = `${DAYS[date.getDay()]}, ${shortDate(date)}\n${pieces(d.good)} good\n${pieces(d.rejected)} rejected`;
+      day.dataset.tip = `${DAYS[date.getDay()]}, ${shortDate(date)}\n${pieces(d.planned)} planned\n${pieces(d.forOrders)} order-based\n${pieces(d.rejected)} rejected`;
       day.setAttribute("aria-label", day.dataset.tip.replace(/\n/g, ", "));
       if (tip.classList.contains("show") && day.matches(":hover")) showTip(day);
     });
   };
 
-  // ---------- Activity ----------
+  // ---------- Recent production ----------
 
-  const ICONS = { PLANNED: "\uE787", IN_PROGRESS: "\uE768", COUNTED: "\uE73E", COMPLETED: "\uE930", CANCELLED: "\uE711", WRITTEN_OFF: "\uE74D" };
-  const showActivity = (items, now) => {
-    $("activity").hidden = !items.length;
-    $("noActivity").hidden = items.length > 0;
-    sync($("activity"), items, (a) => a.key, (a) => {
-      const row = make("button", "row activity");
+  const showRecent = (items, now) => {
+    $("recent").hidden = !items.length;
+    $("viewAll").hidden = !items.length;
+    $("noRecent").hidden = items.length > 0;
+    sync($("recent"), items, (p) => p.productionId, (p) => {
+      const row = make("button", "row");
       row.type = "button";
-      const icon = make("span", "icon", ICONS[a.kind] ?? "");
-      icon.setAttribute("aria-hidden", "true");
       const words = make("div");
-      words.append(a.text, make("span", "", a.reference));
-      row.append(icon, words, make("time"));
-      row.addEventListener("click", () => a.lotId ? open("lot", a.lotId) : open("production", a.productionId));
+      words.append(`${pieces(p.planned)} ${p.productName}`, make("span"));
+      row.append(words, make("b", "pill"));
+      row.addEventListener("click", () => open("production", p.productionId));
       return row;
-    }, (row, a) => setText(row.querySelector("time"), when(a.happenedAt, now)));
+    }, (row, p) => {
+      row.firstChild.firstChild.data = `${pieces(p.planned)} ${p.productName}`;
+      setText(row.querySelector("span"), `${p.productionNo}, ${p.typeName.toLowerCase()}, ${dayWords(new Date(p.scheduledDate), now)}`);
+      const pill = row.querySelector(".pill");
+      pill.className = `pill ${p.statusCode}`;
+      setText(pill, p.statusName);
+    });
   };
+  $("viewAll").addEventListener("click", () => open("produced"));
 
   // ---------- Messages from the app ----------
 
@@ -302,7 +322,7 @@
     showBakes(data, now);
     showMaterials(data.materials);
     showDays(data.days, now);
-    showActivity(data.activity, now);
+    showRecent(data.recent, now);
     // A wave through the shapes when something changed, one small turn when all is the same
     if (same) turn(shapes[Math.floor(Math.random() * shapes.length)]);
     else shapes.forEach((shape, i) => turn(shape, i * 70));

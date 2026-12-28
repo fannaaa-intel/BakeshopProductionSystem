@@ -27,6 +27,12 @@ Public Class FilterChips
         If Controls.Count = 1 Then Choose(key)
     End Sub
 
+    Public ReadOnly Property Keys As IEnumerable(Of String)
+        Get
+            Return Controls.OfType(Of Chip)().Select(Function(c) c.Key)
+        End Get
+    End Property
+
     Public ReadOnly Property Chosen As String
         Get
             Return _chosen

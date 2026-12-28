@@ -26,6 +26,8 @@ Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `
 ## Database rules
 - Change the scripts in `database/`, never only the live database.
 - After a change, run `database/run_tests.ps1`. It rebuilds `bakeshop_test` only and runs `05_check.sql`. Every row must say PASS.
+- The numbered scripts are the source. After changing them, run `database/make_release.ps1`. Never edit the files in a dated folder (`database/2026-12-28/`) by hand.
+- A change to a database that is in use is a new migration script that only adds. Make a backup before it.
 - Never drop or reset a database without asking me first.
 
 ## Not yet proven on this computer
@@ -35,5 +37,6 @@ Read before coding: `PLAN.md` (what is next), `DESIGN.md` (looks and wording), `
 - Build: `dotnet build src/BakeshopProduction.sln` (SDK-style project targeting `net48`)
 - Control gallery: `src\BakeshopProduction\bin\Debug\net48\BakeshopProduction.exe --gallery`
 - Database shell: `C:\xampp\mysql\bin\mysql.exe -u root bakeshop_db`
-- Test the database: `powershell -ExecutionPolicy Bypass -File database\run_tests.ps1`
+- Test the database: `powershell -ExecutionPolicy Bypass -File database\run_tests.ps1` (makes `bakeshop_test` again; `-Folder 2026-12-28` tests a dated folder)
+- Make the dated folder: `powershell -ExecutionPolicy Bypass -File database\make_release.ps1`
 - Check stock: `SELECT * FROM v_stock_mismatch;` must return no rows

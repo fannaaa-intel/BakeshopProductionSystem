@@ -1,6 +1,6 @@
 -- ============================================================
 -- Self-check. Runs ONLY in the test database, never in bakeshop_db.
--- Use run_tests.ps1: it rebuilds bakeshop_test from 01 to 04, runs this
+-- Use run_tests.ps1: it rebuilds bakeshop_test from the other scripts, runs this
 -- file, then tests two connections at the same moment.
 -- It adds its own test items, so it does not depend on the sample data.
 -- Results stay in the table check_results. Every row must say PASS.
@@ -187,8 +187,120 @@ BEGIN
   SELECT COUNT(*) INTO v_count FROM v_stock_mismatch;
   CALL sp_check_add('Stock balance matches the movement history', v_count = 0);
 END$$
+
+CREATE PROCEDURE sp_revision_check()
+BEGIN
+  DECLARE v_id, v_id2, v_prod, v_lot, v_old, v_new, v_item, v_user INT UNSIGNED;
+  DECLARE v_deleted TINYINT;
+  DECLARE v_state CHAR(5) DEFAULT '00000';
+  DECLARE v_msg TEXT DEFAULT '';
+  DECLARE v_count INT;
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION GET DIAGNOSTICS CONDITION 1 v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+
+  -- ---------- Customer orders ----------
+  SET v_state = '00000'; CALL sp_create_order('Test customer', '', 911, 10, CURDATE(), NULL, 1, v_id);
+  CALL sp_check_add('Order for a product without a price: refused', v_state = '45000' AND v_msg LIKE '%no price%');
+  UPDATE items SET unit_price = 12.50 WHERE item_id = 911;
+  SET v_state = '00000'; CALL sp_create_order('  ', '', 911, 10, CURDATE(), NULL, 1, v_id);
+  CALL sp_check_add('Order without a customer: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_create_order('Test customer', '', 911, 1.5, CURDATE(), NULL, 1, v_id);
+  CALL sp_check_add('Order for 1.5 pieces: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_create_order('Test customer', '', 911, 10, CURDATE() - INTERVAL 1 DAY, NULL, 1, v_id);
+  CALL sp_check_add('Order due in the past: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_create_order('Test customer', '1', 911, 40, CURDATE(), NULL, 1, v_id); CALL sp_create_order('Test customer', '1', 911, 5, CURDATE(), NULL, 1, v_id2);
+  CALL sp_check_add('Two orders of one customer: the customer is saved once', v_state = '00000'
+    AND (SELECT COUNT(*) FROM customers WHERE full_name = 'Test customer') = 1);
+  UPDATE items SET unit_price = 99 WHERE item_id = 911;
+  CALL sp_check_add('A new price does not change an old order', (SELECT unit_price = 12.5 AND total = 500 FROM v_customer_orders WHERE order_id = v_id));
+  SET v_state = '00000'; CALL sp_complete_order(v_id, 1);
+  CALL sp_check_add('A pending order cannot be completed', v_state = '45000');
+
+  -- 30 are on hand (7 received, 23 baked), and one more lot that is expired
+  SET v_state = '00000'; CALL sp_create_order_production(v_id, 10, CURDATE(), NULL, 1, v_prod);
+  CALL sp_check_add('Production for an order: linked, and the order is confirmed', v_state = '00000'
+    AND (SELECT type_code = 'ORDER' AND order_id = v_id FROM v_production_types WHERE production_id = v_prod)
+    AND (SELECT status_code = 'CONFIRMED' AND production_id = v_prod AND can_produce = 0 FROM v_customer_orders WHERE order_id = v_id));
+  SET v_state = '00000'; CALL sp_create_order_production(v_id, 10, CURDATE(), NULL, 1, v_item);
+  CALL sp_check_add('A second open production for the same order: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_cancel_order(v_id, 'Self-check', 1);
+  CALL sp_check_add('Cancel an order while its production is open: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_complete_order(v_id, 1);
+  CALL sp_check_add('Complete an order while its production is open: refused', v_state = '45000');
+  CALL sp_start_production(v_prod, 1); CALL sp_record_output(v_prod, 9, 1, 1); CALL sp_complete_production(v_prod, 1);
+  SET TIMESTAMP = UNIX_TIMESTAMP() - 5 * 86400;
+  CALL sp_receive_stock(911, 'ADJUST_IN', 50, CURDATE() + INTERVAL 1 DAY, NULL, 1, v_old);
+  SET TIMESTAMP = DEFAULT;
+  SET v_state = '00000', v_msg = ''; CALL sp_complete_order(v_id, 1);
+  CALL sp_check_add('Not enough finished products: refused, expired stock does not count',
+    v_state = '45000' AND v_msg = 'Not enough finished products: need 40, available 39.');
+  CALL sp_check_add('The order can be produced again when the first bake was too small',
+    (SELECT can_produce = 1 FROM v_customer_orders WHERE order_id = v_id));
+  CALL sp_receive_stock(911, 'ADJUST_IN', 6, CURDATE() + INTERVAL 30 DAY, NULL, 1, v_new);
+  SET v_state = '00000'; CALL sp_complete_order(v_id, 1);
+  CALL sp_check_add('Complete an order: stock out by expiry date, order closed', v_state = '00000'
+    AND (SELECT status_code FROM v_customer_orders WHERE order_id = v_id) = 'COMPLETED'
+    AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_new) = 5 AND (SELECT qty_on_hand FROM stock_lots WHERE lot_id = v_old) = 50
+    AND (SELECT SUM(quantity) FROM stock_movements WHERE movement_type_id = 7 AND remarks = CONCAT('Order ORD-', LPAD(v_id, 6, '0'))) = 40);
+  SELECT COUNT(*) INTO v_count FROM stock_movements;
+  SET v_state = '00000'; CALL sp_complete_order(v_id, 1);
+  CALL sp_check_add('Complete an order twice: refused, stock unchanged', v_state = '45000' AND v_count = (SELECT COUNT(*) FROM stock_movements));
+  SET v_state = '00000'; CALL sp_cancel_order(v_id2, ' ', 1);
+  CALL sp_check_add('Cancel an order without a reason: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_cancel_order(v_id2, 'Self-check', 1);
+  CALL sp_check_add('Cancel an order with a reason', v_state = '00000' AND (SELECT cancel_reason FROM v_customer_orders WHERE order_id = v_id2) = 'Self-check');
+
+  -- ---------- Ingredients and products ----------
+  SELECT MAX(CAST(SUBSTRING(item_code, 4) AS UNSIGNED)) INTO v_count FROM items WHERE item_code LIKE 'RM-%';
+  SET v_state = '00000'; CALL sp_save_item(NULL, 'RAW', 'Self-check cocoa', 2, 1.5, NULL, NULL, 1, v_item);
+  CALL sp_check_add('Add an ingredient: it gets the next code', v_state = '00000'
+    AND (SELECT item_code FROM items WHERE item_id = v_item) = CONCAT('RM-', LPAD(v_count + 1, 3, '0')));
+  SET v_state = '00000'; CALL sp_save_item(NULL, 'RAW', 'Self-check cocoa', 2, 1, NULL, NULL, 1, v_id);
+  CALL sp_check_add('Add the same name twice: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_item(NULL, 'FINISHED', 'Self-check cake', 1, 0, 3, 0, 1, v_id);
+  CALL sp_check_add('Add a product with price 0: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_item(NULL, 'FINISHED', 'Self-check bread by weight', 2, 0, 3, 10, 1, v_id);
+  CALL sp_check_add('A finished product counted in kilograms: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_item(901, 'RAW', 'Test flour', 1, 0, NULL, NULL, 1, v_id);
+  CALL sp_check_add('Change the unit of an ingredient with stock: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_remove_item(901, 1, v_deleted);
+  CALL sp_check_add('Remove an ingredient that still has stock: refused', v_state = '45000');
+  SET v_state = '00000', v_msg = ''; CALL sp_remove_item(906, 1, v_deleted);
+  CALL sp_check_add('Remove an ingredient that is in a recipe: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_remove_item(v_item, 1, v_deleted);
+  CALL sp_check_add('Remove an ingredient that was never used: deleted', v_state = '00000' AND v_deleted = 1 AND NOT EXISTS (SELECT 1 FROM items WHERE item_id = v_item));
+  SET v_state = '00000'; CALL sp_remove_item(916, 1, v_deleted);
+  CALL sp_check_add('Remove a product with history: kept, but out of use', v_state = '00000' AND v_deleted = 0 AND (SELECT is_active FROM items WHERE item_id = 916) = 0);
+  SET v_state = '00000'; CALL sp_use_item_again(916, 1);
+  CALL sp_check_add('Put a product back in use', v_state = '00000' AND (SELECT is_active FROM items WHERE item_id = 916) = 1);
+
+  -- ---------- Settings ----------
+  SET v_state = '00000'; CALL sp_save_user(NULL, 'selfcheck', 'Self Check', 2, 1, REPEAT('x', 60), 1, v_user);
+  CALL sp_check_add('Add a user', v_state = '00000' AND EXISTS (SELECT 1 FROM users WHERE user_id = v_user AND username = 'selfcheck'));
+  SET v_state = '00000'; CALL sp_save_user(NULL, 'SelfCheck', 'Somebody', 2, 1, REPEAT('x', 60), 1, v_id);
+  CALL sp_check_add('Add a username that is taken: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_user(v_user, 'selfcheck', 'Self Checked', 3, 1, NULL, 1, v_id);
+  CALL sp_check_add('Change a user without a new password: the password stays', v_state = '00000'
+    AND (SELECT password_hash = REPEAT('x', 60) AND role_id = 3 FROM users WHERE user_id = v_user));
+  SET v_state = '00000'; CALL sp_save_user(1, 'admin', 'System Administrator', 1, 0, NULL, 1, v_id);
+  CALL sp_check_add('Switch off your own account: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_user(1, 'admin', 'System Administrator', 2, 1, NULL, 1, v_id);
+  CALL sp_check_add('Change your own role: refused', v_state = '45000' AND v_msg = 'You cannot change your own role.');
+  SET v_state = '00000'; CALL sp_save_user(1, 'admin', 'System Administrator', 2, 1, NULL, 2, v_id);
+  CALL sp_check_add('Take the role from the last administrator: refused', v_state = '45000' AND (SELECT role_id FROM users WHERE user_id = 1) = 1);
+  SET v_state = '00000'; CALL sp_save_company('  ', '', '', '', 1);
+  CALL sp_check_add('Company without a name: refused', v_state = '45000');
+  SET v_state = '00000'; CALL sp_save_company('Test shop', 'Street 1', '123', 'a@b.c', 1);
+  CALL sp_check_add('Save the company information', v_state = '00000' AND (SELECT shop_name FROM company_info) = 'Test shop');
+  CALL sp_check_add('The system log shows sign-ins, productions, orders, stock and settings',
+    (SELECT COUNT(DISTINCT kind) FROM v_system_log) = 5 AND (SELECT COUNT(*) = COUNT(DISTINCT log_key) FROM v_system_log));
+
+  CALL sp_check_add('Revision: stock balance still matches the movement history', (SELECT COUNT(*) FROM v_stock_mismatch) = 0);
+END$$
 DELIMITER ;
 CALL sp_self_check();
 SET TIMESTAMP = DEFAULT;
+CALL sp_revision_check();
+SET TIMESTAMP = DEFAULT;
 DROP PROCEDURE sp_self_check;
+DROP PROCEDURE sp_revision_check;
 SELECT test, result FROM check_results ORDER BY no;

@@ -2,7 +2,7 @@
 
 **Theme:** Blueberry, chosen by the client.
 
-**Reference:** open `design/prototype.html` in a browser and click through. Pictures are in `design/screens/`. They set the content of the main screens. Where this file says more, this file wins: the app has softer shapes, no lines, and no Windows title bar. The prototype's sign-in screen is replaced by section 5.
+**Reference:** open `design/prototype.html` in a browser and click through. Pictures are in `design/screens/`. They set the content of the main screens. Where this file says more, this file wins: the app has softer shapes, thinner lines, and no Windows title bar. The prototype's sign-in screen is replaced by section 5. It does not have the screens of the client revision (version 1.1.0): those follow the picture that the client's adviser approved, in this theme.
 
 ## 1. Principles
 
@@ -11,7 +11,7 @@
 3. **Say what is wrong and what to do.** "Cocoa powder is short" and not "Error".
 4. **Same place, every screen.** Menu left, title top, main button top right.
 5. **Alive, not busy.** Things move when something happens: a bar fills, a number counts up, a row lights up after a change. Nothing blinks or loops for decoration, except the pattern on the login.
-6. **No lines.** Space and soft colour separate things: no table lines, no borders around panels, no time lines. Only a box to type in has a border.
+6. **Like a modern web page.** White cards with a thin soft edge on a light page, a soft band behind table headers, a thin line under each row. The strong border is only for a box to type in, and it turns blue while in use.
 7. **Real data only.** No sample numbers or names in the code.
 
 ## 2. Blueberry colours
@@ -34,7 +34,8 @@
 | Back | Page background | `#F3F4FA` |
 | Surface | Tables, panels | `#FFFFFF` |
 | Line | Border of a white button, empty step, scroll thumb | `#D6D9E8` |
-| InputLine | Border of a text box | `#9AA3AC` |
+| InputLine | Border of a text box, scroll bar under the mouse | `#9AA3AC` |
+| ScrollThumb | Scroll bar | `#BFC4DA` |
 | Head | Empty bun, loading rows, button under the mouse | `#E9EBF6` |
 | Selected | Selected row | `#DFE3F7` |
 | Track | Empty part of a progress bar | `#DDE1E5` |
@@ -43,6 +44,8 @@
 | DisabledText | Text on a disabled button | `#8B9097` |
 
 The same values go in `Theme.vb` and in `Web/shared/theme.css`. No other file holds a colour.
+
+The dashboard chart has two colours: planned is Accent, order-based is OrderBased `#2E9E6B` (`--order-based`, only in `theme.css`). The pair was checked for colour blindness. OrderBased is only for the chart.
 
 Two bread colours are only for bread shapes: the login pattern and the tray of buns. Crust `#F2AE49` and CrustLight `#FFD893`.
 
@@ -60,7 +63,7 @@ Two bread colours are only for bread shapes: the login pattern and the tray of b
 
 Every text and background pair above has a contrast of at least 4.5 to 1, except disabled text. Colour never carries meaning alone: there is always a word, a plus or a minus.
 
-There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date pickers stay light, so it would look unfinished.
+There is no dark theme. The Windows calendar and other small Windows parts stay light, so it would look unfinished.
 
 ## 3. Type, size and spacing
 
@@ -79,12 +82,13 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 | Smallest supported screen | 1366 x 768 |
 | Main windows | Open maximized, with the taskbar visible. No Windows title bar: the app draws its own minimize, restore and close in its top bar, and the bar can be dragged |
 | Side menu | 216 px wide. On a window narrower than 1200 px (a small screen at 125%) it shows only icons, 64 px wide, with the words when the mouse is on them |
-| Top bar | 56 px high |
-| Menu item | 44 px high |
+| Top bar | 56 px high: page title, and one line below it that says what the page is for |
+| Menu item | 44 px high; inside a group 36 px |
 | Buttons and inputs | 36 px high |
 | Table rows, header | 41 px, 36 px |
 | Page padding, gap between parts | 24 px, 16 px |
-| Corners | Panels 8 px, buttons and inputs 6 px, status labels fully round |
+| Corners | Panels 10 px, buttons and inputs 8 px, status labels fully round |
+| Scroll bars | Never the Windows ones. A round thumb of 4 px without arrows, only if there is something to scroll. Under the mouse 8 px and darker, blue while it is dragged |
 | Icons | Segoe MDL2 Assets, 16 px in buttons, 18 px in the menu |
 
 ## 4. Screens
@@ -93,13 +97,21 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 |---|---|---|
 | Sign in | See section 5 | Sign in |
 | Dashboard | See section 6 | New production |
-| Productions | Filters with counts, search, list with photos. Details of the selected row: tray of buns, figures, steps, recorded pieces | New production; in details, the next step |
+| Productions | Status filters with counts, search; second row: type (All types, Planned production, Order-based), From, To. List with photos and type. Details of the selected row: tray of buns, figures, the order it is for, steps, recorded pieces | New production; in details, the next step |
+| Orders | Filters with counts, search, order no., customer, product, quantity, total, due date, status. Details: figures, steps, its production, and if there is enough stock | New order; in details, the next step |
+| Ingredients | Filters: All ingredients, Low stock (also what is out), Out of stock. Available, unit, low at, status. Details: on hand, set aside, available | Add ingredient; in details, Receive stock |
+| Products | Photo, code, price, stock, status. Details: price, stock, days it stays good, a warning if it has no recipe or price | Add product; in details, Edit |
 | Bill of materials | Products, recipe, batch size, stock, how many can be made | New production |
-| New production | Products with photos, pieces (− and + change one batch), batches, date, remarks, material check | Save as planned |
+| New production | Choice: Planned or For an order. Products or open orders with photos, pieces (− and + change one batch), batches, date, remarks, material check, View recipe | Start production; second, Save as planned |
 | Record output | Good so far, good pieces, rejected pieces, the new total and a tray that fills while typing | Record output |
 | Complete production | Each material: on hand, deduct, after. Product: added, after | Complete production |
 | Stock movements | Date, production no., item, lot, expiry, movement, signed quantity, person, reason; filters: kind, days, search | None |
 | Stock and expiry | Item, lot, on hand, expiry date, days left; filters: All, Expiring soon, Expired. Details: this lot, and all lots of the item | Write off, for the selected lot |
+| Reports | Production, Product, Order or Inventory report; From, To; table; summary below | Export to Excel |
+| Users | Name, username, role, last sign-in, status | Add user |
+| Company information | Shop name, address, contact number, email | Save |
+| System logs | When, who, what, details; filters: kind, days, search | None |
+| Backup and restore | Backup files with time and size. Restore asks to type RESTORE | Back up now |
 
 **Buttons in the details panel**
 
@@ -111,7 +123,17 @@ There is no dark theme. Standard Windows Forms scroll bars, drop-downs and date 
 | In progress, only rejected recorded | Record output | None |
 | Completed or Cancelled | None | None |
 
-Viewers see no buttons that change data.
+**Buttons in the details of an order**
+
+| Status | Buttons |
+|---|---|
+| Pending | Confirm order, Plan production if stock is short, Cancel order |
+| Confirmed, enough stock | Complete order, View production if there was one, Cancel order |
+| Confirmed, stock is short | Plan production, Cancel order |
+| Its production is planned or in progress | View production |
+| Completed or Cancelled | View production, if there was one |
+
+Viewers see no buttons that change data. Only administrators see Settings and the buttons that add, edit or remove ingredients and products.
 
 **Empty, waiting and failed**
 
@@ -167,19 +189,29 @@ A web page inside the app. It must feel alive and be the first sign that this is
 
 **Dashboard.** Also a web page, using the same setup as the login. Every number is live.
 
-From top to bottom: greeting, date and New production; the four figures in one strip; then on the left today's bakes and the last 7 days, on the right materials to watch and the latest activity.
+From top to bottom: greeting, date and New production; the four figures in one strip; then on the left today's bakes and the last 7 days, on the right materials to watch and recent production.
 
 - "Today's bakes" is the main element. Each bake is a card with its photo and a tray of 24 buns that fills as good pieces are recorded.
 - The four figures sit in one strip, not in four separate cards. They count up when they change.
-- The chart uses one colour, starts at zero, and shows good and rejected on hover.
-- Clicking a bake, material or activity opens it.
+
+| Figure | Note beside it |
+|---|---|
+| Produced today, in good pieces | Rejected pieces |
+| Pending orders | When the next one is due |
+| Low stock items, also what is out of stock | How many are out of stock |
+| Today's revenue, in ₱, from orders completed today | How many orders |
+
+- The chart "Good pieces, last 7 days" has two bars a day: planned and order-based. It has a legend, starts at zero, and shows the numbers on hover.
+- "Recent production" lists the newest productions with type and status. "View all" opens the Productions list. Who did what is in Settings, System logs.
+- Clicking a figure, bake, material or production opens it.
 - First day, no data: say what will appear and offer New production.
 
 **Elements across the system**
 
 | Element | Where | Behaviour |
 |---|---|---|
-| Menu icons and counts | Side menu | Count beside Productions (in progress) and Stock and expiry (expired or soon) |
+| Menu groups | Side menu | See below. A click on a group opens its first page and closes the other groups |
+| Menu icons and counts | Side menu | Counts for productions in progress, pending orders, low ingredients, and lots expired or expiring soon. A closed group shows the count of its pages |
 | User menu | Top right | Name, role, About, Sign out |
 | Tray of 24 buns | Dashboard, production details, Record output | Fills bun by bun. Only a full plan fills the tray |
 | Status steps | Production details | Planned, In progress, Completed, with who and when |
@@ -193,10 +225,25 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Days left | Stock and expiry, movements | "3 days left", "Expires today", "Expired" |
 | Lock screen | Whole app | After 15 minutes idle, back to the login with the username kept |
 
+**The side menu**
+
+| Group | Pages |
+|---|---|
+| Dashboard | |
+| Production | Production list, New production |
+| Orders | |
+| Inventory | Ingredients, Stock and expiry, Stock movements |
+| Products | Products, Bill of materials |
+| Reports | |
+| Settings, only for administrators | Users, Company information, System logs, Backup and restore |
+| Sign out, at the bottom | |
+
 ## 7. Wording
 
 - Sentence case. Short verbs. The button and the window title use the same words.
 - Say "production", "material", "pieces" and "batch". Never "record ID", "null" or "transaction".
+- Orders: "Confirm order", "Plan production", "Complete order", "Cancel order". A production is "Planned" or "Order-based".
+- Money: ₱1,250.00.
 - Quantities follow the unit: 10.000 kg, 20 pc. Dates: 27 Dec 2026. Times: 04:42.
 - Numbers align right in tables.
 
@@ -207,11 +254,13 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Theme | One class, `Theme.vb`, one property per token. No colour typed anywhere else |
 | Main window | One form: menu panel, top bar panel, page panel. Pages are UserControls placed in the page panel |
 | Web pages | Login and dashboard only, through one shared `WebPageView` control (ARCHITECTURE.md section 9) |
-| Panels | `AppPanel` class that draws the 8 px corners. `StackPanel` for parts below each other |
-| Main button | Small `AppButton` class: flat, 6 px corners, icon, hover, disabled and working states |
-| Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, no lines, soft tint under the mouse, full-row select, read-only, double-buffered |
+| Panels | `AppPanel` class that draws the 10 px corners. `StackPanel` for parts below each other |
+| Main button | Small `AppButton` class: flat, 8 px corners, icon, hover, disabled and working states |
+| Tables | One `AppGrid` class based on DataGridView: `EnableHeadersVisualStyles = False`, no row headers, a header band, a thin line under each row, a blue mark on the chosen row, soft tint under the mouse, full-row select, read-only, double-buffered |
 | Status and progress | Draw in the grid's `CellPainting` event |
-| Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes, Enter runs the action |
+| List pages | `ListPage`: filters, search, table and `SideDetails`. Orders, Ingredients, Products and Users use it |
+| Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes. Enter goes to the next box and saves after the last one, Ctrl+S saves at once. Where many are typed after each other there is a second button, Save and add another (Ctrl+Enter) |
+| Scroll bars | `Draw.ScrollThumb` draws all of them. `AppGrid` for tables, `SlimListScroll` for product lists and drop-downs, `dashboard.css` for the dashboard |
 | Resizing | `Dock` and `TableLayoutPanel`, not fixed positions |
 | Display scaling | `AutoScaleMode = Dpi`; check at 100% and 125%. Set heights in code with `Theme.Px` |
 | Small screens | Give up the least useful part instead of cutting text: `AppGrid.HideWhenNarrow` leaves out a column, the details panel leaves out the tray, a small window makes its table shorter |
@@ -221,5 +270,5 @@ No paid control library is needed.
 
 ## 9. Still needed from the client
 
-- Shop name to show on screen (until then: "Bakeshop")
+- Shop name to show on screen (until then: "Bakeshop"). An administrator types it in Settings, Company information
 - Logo file (until then: the name in text)

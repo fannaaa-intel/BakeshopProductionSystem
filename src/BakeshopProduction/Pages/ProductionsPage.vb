@@ -11,6 +11,9 @@ Public Class ProductionsPage
     Private ReadOnly _productions As ProductionService
     Private ReadOnly _canEdit As Boolean
     Private ReadOnly _filters As New FilterChips With {.Dock = DockStyle.Left, .AccessibleName = "Status"}
+    Private ReadOnly _types As New FilterChips With {.Dock = DockStyle.Left, .AccessibleName = "Production type"}
+    Private ReadOnly _first As New AppDateBox With {.Dock = DockStyle.Right, .Width = 176, .AccessibleName = "From"}
+    Private ReadOnly _last As New AppDateBox With {.Dock = DockStyle.Right, .Width = 176, .AccessibleName = "To"}
     Private ReadOnly _search As New AppTextBox With {.Dock = DockStyle.Right, .Width = 230, .Icon = Icons.Search, .Hint = "Search number or product", .AccessibleName = "Search number or product", .MaxLength = 60}
     Private ReadOnly _newButton As New AppButton With {.Text = "New production", .Icon = Icons.Add, .Kind = ButtonKind.Primary, .AutoSize = True, .Dock = DockStyle.Right}
     Private ReadOnly _grid As New AppGrid With {.Dock = DockStyle.Fill, .AccessibleName = "Productions"}
@@ -24,7 +27,7 @@ Public Class ProductionsPage
         _productions = productions
         _canEdit = canEdit
         _details = New ProductionDetails(canEdit) With {.Dock = DockStyle.Fill}
-        Title = "Productions"
+        Title = "Production list"
         SuspendLayout()
         Padding = New Padding(24, 20, 24, 20)
 
@@ -41,23 +44,42 @@ Public Class ProductionsPage
             top.Controls.Add(_newButton)
         End If
 
-        _grid.AddTextColumn(NameOf(ProductionOrder.ProductionNo), "Production no.", 18)
-        _grid.AddDrawnColumn(NameOf(ProductionOrder.Product), "Product", 25)
-        _grid.AddDrawnColumn(NameOf(ProductionOrder.Status), "Status", 17)
-        _grid.AddDrawnColumn(NameOf(ProductionOrder.Produced), "Good pieces", 21)
-        _grid.AddTextNumberColumn(NameOf(ProductionOrder.PlannedText), "Planned", 12)
-        _grid.AddTextColumn(NameOf(ProductionOrder.ScheduledText), "Scheduled", 17)
-        _grid.HideWhenNarrow(NameOf(ProductionOrder.PlannedText), 700)
+        KeepRoomFor(top, _search)
+
+        _types.AddChip("", "All types")
+        _types.AddChip("PLANNED", "Planned production")
+        _types.AddChip("ORDER", "Order-based")
+        _first.MakeOptional("From any day")
+        _last.MakeOptional("To any day")
+        Dim second As New Panel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(0, 0, 0, 16)}
+        second.Controls.Add(_types)
+        second.Controls.Add(_first)
+        second.Controls.Add(New Panel With {.Dock = DockStyle.Right, .Width = 8})
+        second.Controls.Add(_last)
+
+        _grid.AddTextColumn(NameOf(ProductionOrder.ProductionNo), "Production no.", 17)
+        _grid.AddDrawnColumn(NameOf(ProductionOrder.Product), "Product", 24)
+        _grid.AddTextColumn(NameOf(ProductionOrder.TypeName), "Type", 17)
+        _grid.AddDrawnColumn(NameOf(ProductionOrder.Status), "Status", 16)
+        _grid.AddDrawnColumn(NameOf(ProductionOrder.Produced), "Good pieces", 18)
+        _grid.AddTextNumberColumn(NameOf(ProductionOrder.PlannedText), "Planned", 11)
+        _grid.AddTextColumn(NameOf(ProductionOrder.ScheduledText), "Scheduled", 16)
+        _grid.HideWhenNarrow(NameOf(ProductionOrder.PlannedText), 860)
+        _grid.HideWhenNarrow(NameOf(ProductionOrder.TypeName), 700)
         Dim side As New Panel With {.Dock = DockStyle.Right, .Width = 336, .Padding = New Padding(16, 0, 0, 0)}
         side.Controls.Add(_details)
         Controls.Add(_grid)
         Controls.Add(_more)
         Controls.Add(side)
+        Controls.Add(second)
         Controls.Add(top)
         ResumeLayout(True)
 
         _grid.Loading = True
         AddHandler _filters.ChosenChanged, Async Sub() Await NewListAsync()
+        AddHandler _types.ChosenChanged, Async Sub() Await NewListAsync()
+        AddHandler _first.DayChanged, Async Sub() Await NewListAsync()
+        AddHandler _last.DayChanged, Async Sub() Await NewListAsync()
         AddHandler _search.TextChanged,
             Sub()
                 _typing.Stop()
@@ -69,7 +91,7 @@ Public Class ProductionsPage
                 Await NewListAsync()
             End Sub
         AddHandler _newButton.Click, Sub() RequestOpen(New PageRequest With {.Page = PageName.NewProduction})
-        AddHandler _grid.SelectionChanged, AddressOf OnSelected
+        AddHandler _grid.CurrentCellChanged, AddressOf OnSelected
         AddHandler _grid.EmptyActionClick, AddressOf OnEmptyAction
         AddHandler _details.ActionRequested, AddressOf OnAction
     End Sub
@@ -84,6 +106,8 @@ Public Class ProductionsPage
         If request.ProductionId <> 0 Then
             _wantedId = request.ProductionId
             ResetSearch("")
+        ElseIf request.ShowAll Then
+            ResetSearch("")
         End If
         _grid.Focus()
     End Sub
@@ -96,11 +120,18 @@ Public Class ProductionsPage
     ' Shows everything, or only what matches these words. The caller reads the list again.
     Private Sub ResetSearch(words As String)
         _isResetting = True
-        If _filters.Chosen <> "" OrElse _search.Text <> words Then _grid.ForgetRows()
+        If Not CurrentFilter().IsEmpty OrElse words <> "" Then _grid.ForgetRows()
         _search.Text = words
         _filters.Choose("")
+        _types.Choose("")
+        _first.Day = Nothing
+        _last.Day = Nothing
         _isResetting = False
     End Sub
+
+    Private Function CurrentFilter() As ProductionFilter
+        Return New ProductionFilter With {.StatusCode = _filters.Chosen, .TypeCode = _types.Chosen, .FirstDay = _first.Day, .LastDay = _last.Day, .Search = _search.Text.Trim()}
+    End Function
 
     Private Async Function NewListAsync() As Task
         If _isResetting Then Return
@@ -111,8 +142,8 @@ Public Class ProductionsPage
     End Function
 
     Protected Overrides Async Function LoadAsync() As Task
-        Dim status = _filters.Chosen, words = _search.Text.Trim()
-        Dim list = Await _productions.GetListAsync(status, words)
+        Dim filter = CurrentFilter()
+        Dim list = Await _productions.GetListAsync(filter)
         If IsDisposed Then Return
         Dim wanted = _wantedId
         _wantedId = 0
@@ -122,7 +153,8 @@ Public Class ProductionsPage
             If IsDisposed Then Return
             If old IsNot Nothing Then
                 ResetSearch(old.ProductionNo)
-                list = Await _productions.GetListAsync("", old.ProductionNo)
+                filter = CurrentFilter()
+                list = Await _productions.GetListAsync(filter)
                 If IsDisposed Then Return
             End If
         End If
@@ -132,7 +164,7 @@ Public Class ProductionsPage
             _filters.SetCount(code, If(list.Counts.ContainsKey(code), list.Counts(code), 0))
         Next
         _grid.Loading = False
-        If status = "" AndAlso words = "" Then
+        If filter.IsEmpty Then
             _grid.SetEmptyMessage(If(_canEdit, "No productions yet. Create the first one.", "No productions yet."), If(_canEdit, "New production", ""))
         Else
             _grid.SetEmptyMessage("Nothing matches your search.", "Clear search")
@@ -171,7 +203,7 @@ Public Class ProductionsPage
     Private Async Sub OnEmptyAction(sender As Object, e As EventArgs)
         If Not HasData Then
             Await RefreshAsync()
-        ElseIf _filters.Chosen <> "" OrElse _search.Text <> "" Then
+        ElseIf Not CurrentFilter().IsEmpty Then
             ResetSearch("")
             Await RefreshAsync()
         Else
@@ -208,10 +240,11 @@ Public Class ProductionsPage
             Dim message = AppErrors.MessageFor(ex, "Start a production")
             If IsDisposed Then Return
             If Selected?.ProductionId = order.ProductionId Then _details.ShowProblem(message)
-        Finally
-            If Not IsDisposed Then _details.Working = False
         End Try
+        ' The second click of a double-click must not reach the next row, which may take this place
         TellDataChanged()
+        Await Task.Delay(SystemInformation.DoubleClickTime)
+        If Not IsDisposed Then _details.Working = False
     End Function
 
     ' Somebody else may have changed it in the meantime, so the list is read again in any case

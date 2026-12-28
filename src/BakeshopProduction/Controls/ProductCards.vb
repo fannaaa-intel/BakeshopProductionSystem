@@ -56,6 +56,25 @@ Public Class ProductListBox
     Inherits ListBox
 
     Private _hover As Integer = -1
+    Private ReadOnly _scroll As New SlimListScroll()
+
+    Protected Overrides ReadOnly Property CreateParams As CreateParams
+        Get
+            Dim settings = MyBase.CreateParams
+            settings.Style = settings.Style And Not SlimListScroll.WindowsScrollBar
+            Return settings
+        End Get
+    End Property
+
+    Protected Overrides Sub OnHandleCreated(e As EventArgs)
+        MyBase.OnHandleCreated(e)
+        _scroll.AssignHandle(Handle)
+    End Sub
+
+    Protected Overrides Sub OnHandleDestroyed(e As EventArgs)
+        _scroll.ReleaseHandle()
+        MyBase.OnHandleDestroyed(e)
+    End Sub
 
     Public Sub New()
         DrawMode = DrawMode.OwnerDrawFixed

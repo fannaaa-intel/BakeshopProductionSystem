@@ -9,6 +9,11 @@ Public Class PageRequest
     Public Property ProductionId As Integer
     Public Property LotId As Integer
     Public Property ItemId As Integer
+    Public Property OrderId As Integer
+    ''' <summary>Clears the filters of the page first.</summary>
+    Public Property ShowAll As Boolean
+    ''' <summary>The filter to choose on the page, for example "LOW".</summary>
+    Public Property Filter As String = ""
     ''' <summary>The clicked thing in words, for example "PRD-000008, Pandesal".</summary>
     Public Property Label As String = ""
 End Class
@@ -17,9 +22,17 @@ Public Enum PageName
     Dashboard
     Productions
     NewProduction
-    Bom
+    Orders
+    Ingredients
     Stock
     Movements
+    Products
+    Bom
+    Reports
+    Users
+    Company
+    SystemLog
+    Backup
 End Enum
 
 ''' <summary>One page in the main window.</summary>
@@ -62,6 +75,29 @@ Public Class AppPage
         Return False
     End Function
 
+    ''' <summary>Ctrl+N. False if this page has nothing of its own to add.</summary>
+    Public Overridable Function StartNew() As Boolean
+        Return False
+    End Function
+
+    ''' <summary>Ctrl+S, on a page with boxes to fill in.</summary>
+    Public Overridable Sub SaveNow()
+    End Sub
+
+    ''' <summary>In a small window the search gets narrower, so it never lies under the filters.</summary>
+    Protected Shared Sub KeepRoomFor(bar As Panel, search As AppTextBox)
+        Dim full = search.Width
+        AddHandler bar.Layout,
+            Sub()
+                Dim others = 0
+                For Each part As Control In bar.Controls
+                    If part IsNot search Then others += part.Width
+                Next
+                Dim wanted = Math.Max(Theme.Px(110), Math.Min(Theme.Px(full), bar.ClientSize.Width - others - Theme.Px(12)))
+                If search.Width <> wanted Then search.Width = wanted
+            End Sub
+    End Sub
+
     ''' <summary>Reads the data of this page and shows it. Errors go to the caller.</summary>
     Protected Overridable Function LoadAsync() As Task
         Return Task.CompletedTask
@@ -83,7 +119,8 @@ Public Class AppPage
                 _loadAgain = False
                 Await LoadAsync()
                 If IsDisposed Then Return
-                HasData = True
+                ' If it is read again, the filter changed meanwhile and these rows are already old
+                If Not _loadAgain Then HasData = True
                 RefreshFailed = False
             Loop While _loadAgain
         Catch ex As Exception

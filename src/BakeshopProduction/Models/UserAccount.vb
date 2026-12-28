@@ -14,6 +14,17 @@ Public Class UserAccount
         End Get
     End Property
 
+    ''' <summary>May also change products, prices, ingredients, users and settings.</summary>
+    Public ReadOnly Property IsAdmin As Boolean
+        Get
+            Return RoleName = "Administrator"
+        End Get
+    End Property
+
+    Public Sub CheckIsAdmin()
+        If Not IsAdmin Then Throw New BusinessException("Only an administrator can do this.", Nothing)
+    End Sub
+
     ''' <summary>The services call this before every change. Hiding a button is not enough.</summary>
     Public Sub CheckCanEdit()
         If Not CanEdit Then Throw New BusinessException(LookOnlyMessage, Nothing)

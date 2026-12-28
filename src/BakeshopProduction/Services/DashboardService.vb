@@ -6,7 +6,7 @@ Imports System.Threading.Tasks
 Public Class DashboardService
     Private Const ChartDays As Integer = 7
     Private Const NextLimit As Integer = 3
-    Private Const ActivityLimit As Integer = 20
+    Private Const RecentLimit As Integer = 8
 
     Private ReadOnly _repository As DashboardRepository
 
@@ -22,15 +22,17 @@ Public Class DashboardService
         Dim days = _repository.GetDaysAsync(ChartDays)
         Dim low = _repository.GetLowMaterialsAsync()
         Dim lots = _repository.GetMaterialLotsToWatchAsync()
-        Dim activity = _repository.GetActivityAsync(ActivityLimit)
-        Await Task.WhenAll(figures, bakes, nextBakes, days, low, lots, activity).ConfigureAwait(False)
+        Dim recent = _repository.GetRecentAsync(RecentLimit)
+        Dim completed = _repository.GetCompletedAsync()
+        Await Task.WhenAll(figures, bakes, nextBakes, days, low, lots, recent, completed).ConfigureAwait(False)
 
         Dim data = figures.Result
         data.Bakes = bakes.Result
         data.NextBakes = nextBakes.Result
         data.Days = FillDays(days.Result, data.AsOf.Date)
         data.Materials = MaterialsToWatch(lots.Result, low.Result)
-        data.Activity = activity.Result.Select(AddressOf Describe).ToList()
+        data.Recent = recent.Result
+        data.Completed = completed.Result
         Return data
     End Function
 
@@ -62,27 +64,5 @@ Public Class DashboardService
             .LotId = lot.LotId, .ItemId = lot.ItemId, .ItemName = lot.ItemName, .StateCode = lot.StateCode,
             .State = Display.DaysLeft(lot.DaysLeft),
             .Detail = $"{Display.Quantity(lot.OnHand, lot.DecimalPlaces)} {lot.UnitCode}, {lot.LotNo}"}
-    End Function
-
-    Private Shared Function Describe(row As ActivityRow) As DashboardActivity
-        Dim quantity = Display.Quantity(row.Quantity, row.DecimalPlaces)
-        Dim what As String
-        Select Case row.Kind
-            Case "PLANNED" : what = $"planned {quantity} {row.ItemName}"
-            Case "IN_PROGRESS" : what = $"started {quantity} {row.ItemName}"
-            Case "COMPLETED" : what = $"completed {quantity} {row.ItemName}"
-            Case "CANCELLED" : what = $"cancelled {quantity} {row.ItemName}"
-            Case "COUNTED"
-                Dim rejected = Display.Quantity(row.Rejected, row.DecimalPlaces)
-                If row.Quantity = 0 Then
-                    what = $"rejected {rejected} {row.ItemName}"
-                Else
-                    what = $"counted {quantity} {row.ItemName}" & If(row.Rejected > 0, $", {rejected} rejected", "")
-                End If
-            Case Else : what = $"wrote off {quantity} {row.UnitCode} {row.ItemName}"
-        End Select
-        Return New DashboardActivity With {
-            .Key = $"{row.Source}-{row.SourceId}", .HappenedAt = row.HappenedAt, .Kind = row.Kind, .Text = $"{row.UserName} {what}",
-            .Reference = row.Reference, .ProductionId = row.ProductionId, .LotId = row.LotId, .ItemName = row.ItemName, .UserId = row.UserId}
     End Function
 End Class

@@ -217,7 +217,7 @@ Public Class GalleryForm
     Private Async Function LoadRowsAsync() As Task
         _grid.Loading = True
         Try
-            _grid.DataSource = (Await _productions.GetListAsync("", "")).Rows
+            _grid.DataSource = (Await _productions.GetListAsync(New ProductionFilter())).Rows
         Catch ex As Exception
             AppErrors.Show(Me, ex, "Gallery, load productions")
         Finally

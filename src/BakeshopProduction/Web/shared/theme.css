@@ -1,6 +1,7 @@
 /* The Blueberry theme for the web pages. Same values as Theme.vb and DESIGN.md section 2.
    No other web file holds a colour. */
 :root {
+  color-scheme: light;
   --side: #252C55;
   --side-text: #C9CEE6;
   --side-on: #3A4480;
@@ -14,6 +15,7 @@
   --back: #F3F4FA;
   --surface: #FFFFFF;
   --line: #D6D9E8;
+  --scroll-thumb: #BFC4DA;
   --input-line: #9AA3AC;
   --head: #E9EBF6;
   --selected: #DFE3F7;
@@ -34,6 +36,9 @@
   --bad-text: #B3261E;
   --good-text: #1D6B38;
 
+  /* The chart: planned production is --accent, order-based is this green. Checked for colour blindness. */
+  --order-based: #2E9E6B;
+
   /* Bread: only for the bread shapes on the login and the dashboard */
   --crust: #F2AE49;
   --crust-light: #FFD893;
@@ -41,5 +46,5 @@
   --font: "Segoe UI", sans-serif;
   --size-body: 14px;
   --size-small: 13px;
-  --radius: 6px;
+  --radius: 8px;
 }

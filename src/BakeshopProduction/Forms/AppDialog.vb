@@ -43,9 +43,18 @@ Public Class AppDialog
     End Function
 
     Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
-        If e.KeyCode = Keys.Escape Then Close()
+        If e.KeyCode = Keys.Escape AndAlso Not HasOpenList(Me) Then Close()
         MyBase.OnKeyDown(e)
     End Sub
+
+    ' Esc closes an open list first, not the whole window
+    Private Shared Function HasOpenList(parent As Control) As Boolean
+        For Each part As Control In parent.Controls
+            Dim list = TryCast(part, AppComboBox)
+            If If(list Is Nothing, HasOpenList(part), list.IsOpen) Then Return True
+        Next
+        Return False
+    End Function
 
     Protected Overrides ReadOnly Property CreateParams As CreateParams
         Get

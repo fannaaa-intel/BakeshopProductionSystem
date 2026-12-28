@@ -11,21 +11,30 @@ Public Class DashboardData
     Public Property NextBakes As New List(Of DashboardBake)
     Public Property Days As New List(Of DashboardDay)
     Public Property Materials As New List(Of DashboardMaterial)
-    Public Property Activity As New List(Of DashboardActivity)
-    ''' <summary>Expired or expiring soon, for the side menu.</summary>
+    ''' <summary>The newest productions, whatever their status.</summary>
+    Public Property Recent As New List(Of DashboardBake)
+    ' For the side menu and the messages, not for the web page
+    <JsonIgnore> Public Property ShopName As String = ""
+    <JsonIgnore> Public Property InProgress As Integer
+    ''' <summary>Expired or expiring soon.</summary>
     <JsonIgnore> Public Property LotsToWatch As Integer
+    ''' <summary>Productions completed in the last day.</summary>
+    <JsonIgnore> Public Property Completed As New List(Of CompletedProduction)
 End Class
 
 Public Class DashboardFigures
-    Public Property Planned As Integer
-    ''' <summary>Planned for a day that is over, but never started.</summary>
-    Public Property Late As Integer
-    Public Property NextDate As Date?
-    Public Property InProgress As Integer
-    ''' <summary>In progress, and every planned piece is counted.</summary>
-    Public Property Ready As Integer
     Public Property GoodToday As Decimal
     Public Property RejectedToday As Decimal
+    ''' <summary>Orders that nobody confirmed yet.</summary>
+    Public Property PendingOrders As Integer
+    ''' <summary>The earliest due date of a pending order.</summary>
+    Public Property NextDue As Date?
+    ''' <summary>Raw materials that are low or out of stock.</summary>
+    Public Property LowItems As Integer
+    Public Property OutItems As Integer
+    ''' <summary>The total of the orders completed today.</summary>
+    Public Property RevenueToday As Decimal
+    Public Property OrdersToday As Integer
 End Class
 
 Public Class DashboardBake
@@ -42,6 +51,8 @@ Public Class DashboardBake
     Public Property StartedAt As Date?
     Public Property CountedAt As Date?
     Public Property CompletedAt As Date?
+    ''' <summary>Planned or Order-based.</summary>
+    Public Property TypeName As String = ""
 
     Public ReadOnly Property IsReady As Boolean
         Get
@@ -52,7 +63,10 @@ End Class
 
 Public Class DashboardDay
     Public Property Day As Date
-    Public Property Good As Decimal
+    ''' <summary>Good pieces of planned production.</summary>
+    Public Property Planned As Decimal
+    ''' <summary>Good pieces made for customer orders.</summary>
+    Public Property ForOrders As Decimal
     Public Property Rejected As Decimal
 End Class
 
@@ -68,15 +82,8 @@ Public Class DashboardMaterial
     Public Property Detail As String = ""
 End Class
 
-Public Class DashboardActivity
-    Public Property Key As String = ""
-    Public Property HappenedAt As Date
-    ''' <summary>PLANNED, IN_PROGRESS, COUNTED, COMPLETED, CANCELLED or WRITTEN_OFF.</summary>
-    Public Property Kind As String = ""
-    Public Property Text As String = ""
-    Public Property Reference As String = ""
+Public Class CompletedProduction
     Public Property ProductionId As Integer
-    Public Property LotId As Integer
-    Public Property ItemName As String = ""
-    <JsonIgnore> Public Property UserId As Integer
+    Public Property ProductionNo As String = ""
+    Public Property UserId As Integer
 End Class

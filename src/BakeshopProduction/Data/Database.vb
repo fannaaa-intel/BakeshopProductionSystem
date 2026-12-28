@@ -13,7 +13,16 @@ Public Class Database
 
     Public Sub New(connectionString As String)
         _connectionString = connectionString
+        Dim parts As New MySqlConnectionStringBuilder(connectionString)
+        Name = parts.Database
+        Server = parts.Server
+        Port = CInt(parts.Port)
     End Sub
+
+    ' The backup needs to know which database it is
+    Public ReadOnly Property Name As String
+    Public ReadOnly Property Server As String
+    Public ReadOnly Property Port As Integer
 
     ''' <summary>Reads rows and turns each one into an object.</summary>
     Public Function QueryAsync(Of T)(sql As String, addParameters As Action(Of MySqlParameterCollection), map As Func(Of DbDataReader, T)) As Task(Of List(Of T))

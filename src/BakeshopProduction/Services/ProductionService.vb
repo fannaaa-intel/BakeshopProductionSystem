@@ -11,8 +11,8 @@ Public Class ProductionService
         _user = user
     End Sub
 
-    Public Function GetListAsync(statusCode As String, search As String) As Task(Of ProductionList)
-        Return _productions.GetListAsync(statusCode, search)
+    Public Function GetListAsync(filter As ProductionFilter) As Task(Of ProductionList)
+        Return _productions.GetListAsync(filter)
     End Function
 
     Public Function GetAsync(productionId As Integer) As Task(Of ProductionOrder)
@@ -27,10 +27,11 @@ Public Class ProductionService
         Return _productions.CheckMaterialsAsync(productId, quantity)
     End Function
 
-    ''' <summary>Saves a planned production and returns its id and number.</summary>
-    Public Async Function CreateAsync(productId As Integer, quantity As Decimal, scheduled As Date, remarks As String) As Task(Of ProductionOrder)
+    ''' <summary>Saves a planned production and returns its id and number. orderId 0 means it is not for a customer order.</summary>
+    Public Async Function CreateAsync(productId As Integer, orderId As Integer, quantity As Decimal, scheduled As Date, remarks As String) As Task(Of ProductionOrder)
         _user.CheckCanEdit()
-        Dim id = Await _productions.CreateAsync(productId, quantity, scheduled, remarks, _user.UserId).ConfigureAwait(False)
+        Dim id = Await If(orderId = 0, _productions.CreateAsync(productId, quantity, scheduled, remarks, _user.UserId),
+                          _productions.CreateForOrderAsync(orderId, quantity, scheduled, remarks, _user.UserId)).ConfigureAwait(False)
         Try
             Return Await _productions.GetAsync(id).ConfigureAwait(False)
         Catch ex As Exception

@@ -95,7 +95,11 @@ Public Class DashboardPage
             Case "lot"
                 Return New PageRequest With {.Page = PageName.Stock, .LotId = id, .Label = LotLabel(id)}
             Case "item"
-                Return New PageRequest With {.Page = PageName.Stock, .ItemId = id, .Label = If(_data?.Materials.FirstOrDefault(Function(m) m.ItemId = id)?.ItemName, "")}
+                Return New PageRequest With {.Page = PageName.Ingredients, .ItemId = id}
+            Case "produced" : Return New PageRequest With {.Page = PageName.Productions, .ShowAll = True}
+            Case "pending" : Return New PageRequest With {.Page = PageName.Orders, .Filter = "PENDING"}
+            Case "low" : Return New PageRequest With {.Page = PageName.Ingredients, .Filter = "LOW"}
+            Case "revenue" : Return New PageRequest With {.Page = PageName.Orders, .Filter = "COMPLETED"}
             Case Else
                 Return New PageRequest With {.Page = PageName.NewProduction}
         End Select
@@ -103,16 +107,12 @@ Public Class DashboardPage
 
     Private Function ProductionLabel(id As Integer) As String
         If _data Is Nothing Then Return ""
-        Dim bake = _data.Bakes.Concat(_data.NextBakes).FirstOrDefault(Function(b) b.ProductionId = id)
-        If bake IsNot Nothing Then Return $"{bake.ProductionNo}, {bake.ProductName}"
-        Dim done = _data.Activity.FirstOrDefault(Function(a) a.ProductionId = id)
-        Return If(done Is Nothing, "", $"{done.Reference}, {done.ItemName}")
+        Dim bake = _data.Bakes.Concat(_data.NextBakes).Concat(_data.Recent).FirstOrDefault(Function(b) b.ProductionId = id)
+        Return If(bake Is Nothing, "", $"{bake.ProductionNo}, {bake.ProductName}")
     End Function
 
     Private Function LotLabel(id As Integer) As String
         If _data Is Nothing Then Return ""
-        Dim done = _data.Activity.FirstOrDefault(Function(a) a.LotId = id)
-        If done IsNot Nothing Then Return $"{done.Reference}, {done.ItemName}"
         Dim lot = _data.Materials.FirstOrDefault(Function(m) m.LotId = id)
         Return If(lot Is Nothing, "", $"{lot.ItemName}, {lot.Detail}")
     End Function

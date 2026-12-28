@@ -39,22 +39,23 @@ BakeshopProductionSystem/
   CLAUDE.md            Rules for Claude Code
   PLAN.md  DESIGN.md  ARCHITECTURE.md  PROMPTS.md
   INSTALL.md  USER_GUIDE.md
-  database/            01 to 04, import in order. 05 and run_tests.ps1 are for testing. SOURCES.md
+  database/            The source scripts: 01, 02, 03 (sample), 06, 07 (sample), 04, in this order. 05 and run_tests.ps1 are for testing. SOURCES.md
+                       2026-12-28/ (the same, ready to import), made by make_release.ps1
                        client_data_template.sql (instead of 03), set_password.ps1, backup.ps1, test_restore.ps1
   design/              Blueberry prototype and pictures
   src/
     BakeshopProduction.sln
     BakeshopProduction/
-      App.config       Connection string
+      App.config       Connection string, lock time, backup folders
       Theme/           Theme.vb (colours, fonts, sizes), Icons.vb, Draw.vb, Photos.vb
-      Controls/        Buttons, tables, panels, text and date boxes, filters, tray, steps, side menu, toast, WebPageView
+      Controls/        Buttons, tables, panels, text, date and drop-down boxes, filters, side details, tray, steps, side menu, toast, WebPageView
       Web/             shared/theme.css, login/, dashboard/
       Images/          Product photos
       AppSession.vb    Which window is open: login or main
-      Forms/           AppForm (window without title bar), LoginForm, MainForm. AppDialog and ActionDialog are the bases of the small windows: RecordOutput, Complete, Cancel, WriteOff, About, WebPageProblem
-      Pages/           AppPage (base), DashboardPage, ProductionsPage, NewProductionPage, BomPage, StockMovementsPage, StockPage
-      Services/        AppServices (all services for the signed-in person), Auth, Dashboard, Production, Bom and StockService, AppErrors, AppLog, AppSettings, UserSettings, Display, IdleWatch
-      Data/            Database, BusinessException, one repository per subject
+      Forms/           AppForm (window without title bar), LoginForm, MainForm. AppDialog and ActionDialog are the bases of the small windows: RecordOutput, Complete, Cancel, WriteOff, NewOrder, Item, ReceiveStock, User, Ask, Tell, About, WebPageProblem
+      Pages/           AppPage and ListPage (bases), DashboardPage, ProductionsPage, NewProductionPage, OrdersPage, IngredientsPage, StockPage, StockMovementsPage, ProductsPage, BomPage, ReportsPage, UsersPage, CompanyPage, SystemLogPage, BackupPage
+      Services/        AppServices (all services for the signed-in person), Auth, Dashboard, Production, Bom, Stock, Order, Item, Report, Settings and BackupService, AppErrors, AppLog, AppSettings, UserSettings, Display, IdleWatch
+      Data/            Database, BusinessException, one repository per subject, BackupTool (runs mysqldump and mysql)
       Models/          Plain classes, one per view
       Gallery/         Control gallery, only in test (Debug) builds
 ```
@@ -86,6 +87,11 @@ erDiagram
   production_orders ||--o{ production_outputs : counts
   users ||--o{ production_outputs : "recorded by"
   production_orders ||--o{ stock_movements : causes
+  customers ||--o{ customer_orders : places
+  items ||--o{ customer_orders : "ordered as"
+  order_statuses ||--o{ customer_orders : "current state"
+  customer_orders ||--|{ customer_order_history : logs
+  customer_orders |o--o{ production_orders : "made for"
   stock_lots ||--o{ stock_movements : moves
   movement_types ||--o{ stock_movements : classifies
   users ||--o{ stock_movements : "moved by"
@@ -96,16 +102,22 @@ erDiagram
 | `roles`, `users` | A role; a person who signs in | Shared |
 | `login_attempts` | One sign-in try: username as typed, right or wrong, time | Shared |
 | `units` | A unit and its allowed decimals | Shared |
-| `items` | A raw material or a finished product, with its shelf life and photo file | Shared |
+| `items` | A raw material or a finished product, with its shelf life, price and photo file | Shared |
 | `stock_lots` | One delivery or one bake of an item, with its expiry date and what is left | Shared |
 | `movement_types` | A reason stock moves, in or out | Shared |
 | `stock_movements` | One stock change of one lot. Never edited or deleted | Shared |
 | `boms` | One version of a product's recipe, with its batch yield | Production |
 | `bom_items` | One material in a recipe, per batch | Production |
 | `production_statuses` | Planned, In progress, Completed, Cancelled | Production |
-| `production_orders` | One production | Production |
+| `production_orders` | One production. `order_id` is empty for planned production, or the customer order it is for | Production |
 | `production_status_history` | One status change: who and when | Production |
 | `production_outputs` | One count of good and rejected pieces | Production |
+| `customers` | One customer: name and contact number | Orders |
+| `order_statuses` | Pending, Confirmed, Completed, Cancelled | Orders |
+| `customer_orders` | One order of one product, with the price on that day | Orders |
+| `customer_order_history` | One status change of an order: who and when | Orders |
+| `company_info` | The shop's name and address. Always exactly one row | Settings |
+| `activity_log` | One change to lists, users, company or backups: who and when | Settings |
 
 ### Normalization
 
@@ -115,14 +127,17 @@ The design is in third normal form (3NF): each fact is stored once, in the table
 |---|---|
 | 1NF | One value per column. Materials are rows in `bom_items`, not `material1`, `material2` |
 | 2NF | In `bom_items`, the quantity depends on both the recipe and the material. The material's name and unit stay in `items` |
-| 3NF | An order does not store its product (it comes from the BOM), its totals (from outputs) or its dates (from history). A movement does not store its item (it comes from the lot). `PRD-000006` and `LOT-000006` are built from the ID |
+| 3NF | An order does not store its product (it comes from the BOM), its totals (from outputs) or its dates (from history). A movement does not store its item (it comes from the lot). `PRD-000006`, `LOT-000006` and `ORD-000006` are built from the ID. The type of a production comes from `order_id` |
 
-**Two exceptions, on purpose**
+`customer_orders.unit_price` is not a copy of `items.unit_price`: it is the price on the day of the order, and must not change later.
+
+**Three exceptions, on purpose**
 
 | Stored value | Could be worked out from | Why it is kept | What keeps it correct |
 |---|---|---|---|
 | `stock_lots.qty_on_hand` | Sum of `stock_movements` | A row must exist to lock, so two people cannot use the same flour | Changed only by a trigger; `v_stock_mismatch` must be empty |
 | `production_orders.status_id` | Latest history row | Fast filtering, and a row to lock | Changed only by the stored procedures |
+| `customer_orders.status_id` | Latest history row | The same | The same |
 
 `boms.active_product_id` is a generated column. It lets the database allow only one active recipe per product.
 
@@ -168,7 +183,7 @@ The rule for the lock is in section 10.
 - Six products: pandesal, ensaymada, Spanish bread, pan de coco, monay and mamon. Recipes, shelf life and photos are listed with their sources in `database/SOURCES.md`.
 - Photos are 600 x 600 px in `src/BakeshopProduction/Images/`. `items.image_file` holds the file name.
 - Dates count from the day of import, so there is always something in progress, expiring soon and expired. Import again to freshen them.
-- "Sold" movements are written directly by the seed, because there is no sales module yet.
+- "Sold" movements of the days before are written directly by the seed. Prices and customer orders come from `07_client_revision_seed.sql`.
 
 ## 6. Rules
 
@@ -189,6 +204,19 @@ Production rules. The rules for lots and expiry, E1 to E9, are in section 5.
 | B11 | A recipe makes a finished product and lists raw materials only | Triggers |
 | B12 | Stock movements are never edited or deleted; add an adjustment | Triggers |
 
+Rules for orders and lists, since version 1.1.0:
+
+| # | Rule | Enforced by |
+|---|---|---|
+| O1 | An order needs a customer, a product with a price, and a due date that is not in the past | `sp_create_order` |
+| O2 | Planning a production for an order also confirms it. One open production per order | `sp_create_order_production` |
+| O3 | Completing an order takes the products out of stock and closes the order together, or does nothing. What expires first goes first; expired products are never given out | `sp_complete_order` |
+| O4 | An order is completed once | Row lock, status check, unique key `uq_order_history_once` |
+| O5 | While its production is planned or in progress, an order cannot be completed or cancelled. Cancelling needs a reason | `sp_complete_order`, `sp_cancel_order` |
+| O6 | An item with stock, open work or a place in a recipe in use cannot be removed. One with history is only taken out of use | `sp_remove_item` |
+| O7 | The unit of an item that was used cannot change | `sp_save_item` |
+| O8 | Nobody can switch off their own account, and one active administrator always stays | `sp_save_user` |
+
 ```mermaid
 stateDiagram-v2
   [*] --> Planned: create
@@ -199,6 +227,15 @@ stateDiagram-v2
   InProgress --> Cancelled: only if nothing was recorded
 ```
 
+```mermaid
+stateDiagram-v2
+  [*] --> Pending: new order
+  Pending --> Confirmed: confirm, or plan its production
+  Confirmed --> Completed: complete, stock updated
+  Pending --> Cancelled: cancel with a reason
+  Confirmed --> Cancelled: cancel with a reason, no open production
+```
+
 ## 7. What the app calls
 
 **Read**
@@ -207,9 +244,12 @@ stateDiagram-v2
 |---|---|
 | `v_production_orders` | Productions list and details |
 | `v_bom_details` | Bill of materials, New production |
-| `v_item_stock` | Complete production, stock checks. On hand includes expired stock, shown in `qty_expired` |
+| `v_item_stock` | Ingredients, Products, Complete production, stock checks. On hand includes expired stock, shown in `qty_expired` |
 | `v_stock_movements` | Stock movements |
 | `v_stock_lots` | Stock and expiry, Dashboard. Lots with nothing left are hidden. `state_code`: `OK`, `EXPIRING_SOON`, `EXPIRED` |
+| `v_customer_orders` | Orders, New production, Reports. `can_produce` is 1 if the order is open, nothing is being made for it, and stock is short |
+| `v_production_types` | Productions list, Dashboard, Reports: planned or order-based, and which order |
+| `v_system_log` | System logs: sign-ins, productions, orders, stock and settings together |
 | `v_stock_mismatch` | Testing |
 
 **Write**
@@ -224,6 +264,17 @@ stateDiagram-v2
 | `sp_write_off_stock` | lot_id, quantity, reason, user_id |
 | `sp_receive_stock` | item_id, type_code (`OPENING`, `PURCHASE_IN`, `ADJUST_IN`), quantity, expiry_date, remarks, user_id, OUT lot_id |
 | `sp_record_login` | username, success (1 or 0) |
+| `sp_create_order` | customer_name, contact_no, product_id, quantity, due_date, remarks, user_id, OUT order_id |
+| `sp_confirm_order` | order_id, user_id |
+| `sp_create_order_production` | order_id, planned_qty, scheduled_date, remarks, user_id, OUT production_id |
+| `sp_complete_order` | order_id, user_id |
+| `sp_cancel_order` | order_id, reason, user_id |
+| `sp_save_item` | item_id (NULL = new), item_type, item_name, unit_id, reorder_level, shelf_life_days, unit_price, user_id, OUT saved_id |
+| `sp_remove_item` | item_id, user_id, OUT was_deleted |
+| `sp_use_item_again` | item_id, user_id |
+| `sp_save_user` | target_id (NULL = new), username, full_name, role_id, is_active, password_hash (NULL = keep), user_id, OUT saved_id |
+| `sp_save_company` | shop_name, address, contact_no, email, user_id |
+| `sp_log_activity` | action, detail, user_id |
 
 - Each procedure has its own transaction. Do not call one inside another transaction.
 - For the live preview, call `fn_material_needed(per_batch, yield, pieces, decimals)`. Do not repeat the formula in VB.
@@ -285,7 +336,7 @@ One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real We
 | App | `{ "type": "loginResult", "ok": false, "reason": "wrong" }` | Reasons: `wrong`, `locked` with `secondsLeft`, `error` |
 | Page | `{ "type": "loginDone" }` | The welcome animation ended; open the main window |
 | App | `{ "type": "dashboard", "data": { } }` | On open and on every refresh |
-| Page | `{ "type": "open", "page": "production", "id": 12 }` | User clicked something. Pages: `production`, `lot`, `item`, `new` |
+| Page | `{ "type": "open", "page": "production", "id": 12 }` | User clicked something. `page` is a production, a lot, an item, New production or a list; the names are in `DashboardPage.ReadRequest` |
 | Page | `{ "type": "find" }` | Ctrl+F pressed while the page has focus |
 | App | `{ "type": "refreshFailed" }` | The numbers could not be read; the page keeps the old ones and says so |
 | Page | `{ "type": "refresh" }` | F5 pressed while the page has focus |
@@ -310,19 +361,34 @@ One control, `WebPageView`, hosts both pages. Proven in Phase 3 with the real We
 - Never join user input into SQL text. Always use parameters.
 - Do not commit real passwords. Keep `App.config` with real values out of Git.
 
-| Role | View | Create, start, record, complete, cancel |
-|---|---|---|
-| Administrator | Yes | Yes |
-| Production Staff | Yes | Yes |
-| Viewer | Yes | No |
+| Role | View | Productions, orders, receive and write off stock | Ingredients, products, prices | Settings |
+|---|---|---|---|---|
+| Administrator | Yes | Yes | Yes | Yes |
+| Production Staff | Yes | Yes | No | No, also not to look |
+| Viewer | Yes | No | No | No, also not to look |
 
 Roles are checked in the service, not only by hiding buttons. The database does not check roles.
 
 ## 11. Set up, reset, back up
 
-**Set up:** start MySQL in XAMPP, open phpMyAdmin, choose Import, and run `01_schema.sql` to `04_app_user.sql` in order.
+**Set up:** start MySQL in XAMPP, open phpMyAdmin, choose Import, and run `1_schema.sql` and `2_seed.sql` from the newest dated folder, then `04_app_user.sql`.
 
-**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production at the same moment. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`.
+**The scripts.** The numbered scripts in `database/` are the source. `make_release.ps1` joins them into a folder with the date as its name. Never edit a dated file by hand.
+
+| File in `database/2026-12-28/` | Made from | For |
+|---|---|---|
+| `1_schema.sql` | 01, 02, 06 | A new database |
+| `2_seed.sql` | 03, 07 | Its sample data |
+| `3_migration.sql` | 06 | A database from before version 1.1.0. It only adds; the data stays |
+| `4_migration_seed.sql` | 07 | Sample prices and orders for that same older sample database |
+
+Import a migration once, after a backup.
+
+```text
+powershell -ExecutionPolicy Bypass -File database\make_release.ps1
+```
+
+**Test the database:** this deletes and rebuilds `bakeshop_test`, runs `05_check.sql`, then makes two connections complete the same production, and the same order, at the same moment. All 91 checks must say PASS. It never touches `bakeshop_db`. The results stay in `bakeshop_test.check_results`. You may delete `bakeshop_test` at any time: the next run makes it again. Add `-Folder 2026-12-28` to test a dated folder instead of the numbered scripts.
 
 ```text
 powershell -ExecutionPolicy Bypass -File database\run_tests.ps1
@@ -336,13 +402,21 @@ Server=127.0.0.1;Port=3306;Database=bakeshop_db;User ID=bakeshop_app;Password=ch
 
 If sign-in fails with `127.0.0.1`, use `Server=localhost`, because the login is created for `localhost`.
 
-**Users and passwords:** `database/set_password.ps1` adds a user or changes a password. It asks for the password on screen and saves only the BCrypt hash.
+**Users and passwords:** Settings, Users in the app. For the first administrator, or a forgotten administrator password, `database/set_password.ps1` adds a user or changes a password. It asks for the password on screen and saves only the BCrypt hash.
 
-**Reset to fresh sample data (test computers only, deletes everything):** `DROP DATABASE bakeshop_db;` then import `01` to `03`.
+**Reset to fresh sample data (test computers only, deletes everything):** `DROP DATABASE bakeshop_db;` then import `1_schema.sql` and `2_seed.sql` from the dated folder.
 
 **Back up:** `database/backup.ps1` writes one file with the tables, stored procedures and triggers, checks that it is complete, and keeps 30 days. `-InstallDaily` runs it every day. `database/test_restore.ps1` proves a file: it loads it into `bakeshop_restore_test`, compares every table, and removes that database. See `INSTALL.md`.
 
-**The shop's own data:** a filled-in copy of `database/client_data_template.sql` takes the place of `03_seed.sql`. Opening stock goes in through `sp_receive_stock`. It stops with a message if a code or unit is wrong.
+**Backup and restore in the app** (Settings, administrators only): `BackupTool` runs the same `mysqldump`, with the same folder and file names. A restore first loads the file into `bakeshop_db_trial`, checks that it fits this version and that its stock is right, and removes that database. Then it saves the data of now in a new backup, loads the file, and the user signs in again. `bakeshop_app` may not do this, so these programs sign in as `root`, or with the file in `BackupLoginFile`.
+
+| Key in `App.config` | If it is empty |
+|---|---|
+| `MySqlBinFolder` | `C:\xampp\mysql\bin` |
+| `BackupFolder` | `C:\BakeshopBackup` |
+| `BackupLoginFile` | `root` without a password |
+
+**The shop's own data:** a filled-in copy of `database/client_data_template.sql` takes the place of the sample data, after `1_schema.sql`. Prices are typed in the app. Opening stock goes in through `sp_receive_stock`. It stops with a message if a code or unit is wrong.
 
 **More than one computer:** keep MySQL on one computer, open port 3306 to the shop network only, and create `bakeshop_app` for that network's addresses with a strong password.
 
@@ -352,5 +426,5 @@ The other modules belong to other teams. This project only prepares the connecti
 
 - Other modules never write to stock tables. They call `sp_receive_stock` to add stock. Stock going out also needs a procedure, agreed with that team when it is needed.
 - They may read any view.
-- Until they connect, stock comes in through the sample data.
+- Until they connect, stock comes in with Receive stock on the Ingredients page, and finished products go out when an order is completed.
 - Agree on the shared tables in section 4 before anyone makes their own copy.

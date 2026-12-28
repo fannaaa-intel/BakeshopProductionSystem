@@ -9,8 +9,12 @@ Public Class ProductionRepository
     ''' <summary>The list never loads more rows than this. Older ones are found with the search.</summary>
     Public Const MaxRows As Integer = 200
 
-    Private Const SelectOrder As String = "SELECT o.*, i.image_file FROM v_production_orders o JOIN items i ON i.item_id = o.product_id "
-    Private Const MatchesSearch As String = "(@search = '' OR INSTR(o.production_no, @search) > 0 OR INSTR(o.product_name, @search) > 0)"
+    Private Const SelectOrder As String = "SELECT o.*, i.image_file, t.order_id, t.order_no, t.customer_name, t.due_date, t.type_name
+          FROM v_production_orders o JOIN items i ON i.item_id = o.product_id JOIN v_production_types t ON t.production_id = o.production_id "
+    ' Everything but the status, so the counts of all statuses can be shown
+    Private Const Matches As String = "(@search = '' OR INSTR(o.production_no, @search) > 0 OR INSTR(o.product_name, @search) > 0 OR INSTR(COALESCE(t.order_no, ''), @search) > 0)
+          AND (@type = '' OR t.type_code = @type)
+          AND (@first IS NULL OR o.scheduled_date >= @first) AND (@last IS NULL OR o.scheduled_date <= @last)"
 
     Private ReadOnly _database As Database
 
@@ -18,17 +22,21 @@ Public Class ProductionRepository
         _database = database
     End Sub
 
-    ''' <summary>Productions, newest first. An empty status means all.</summary>
-    Public Async Function GetListAsync(statusCode As String, search As String) As Task(Of ProductionList)
+    ''' <summary>Productions, newest first.</summary>
+    Public Async Function GetListAsync(filter As ProductionFilter) As Task(Of ProductionList)
         Dim addParameters As Action(Of MySqlParameterCollection) =
             Sub(p)
-                p.AddWithValue("@status", statusCode)
-                p.AddWithValue("@search", search)
+                p.AddWithValue("@status", filter.StatusCode)
+                p.AddWithValue("@type", filter.TypeCode)
+                p.AddWithValue("@search", filter.Search)
+                p.AddDay("@first", filter.FirstDay)
+                p.AddDay("@last", filter.LastDay)
                 p.AddWithValue("@max", MaxRows)
             End Sub
-        Dim rows = _database.QueryAsync(SelectOrder & "WHERE (@status = '' OR o.status_code = @status) AND " & MatchesSearch &
+        Dim rows = _database.QueryAsync(SelectOrder & "WHERE (@status = '' OR o.status_code = @status) AND " & Matches &
             " ORDER BY o.production_id DESC LIMIT @max", addParameters, AddressOf Map)
-        Dim counts = _database.QueryAsync("SELECT o.status_code, CAST(COUNT(*) AS SIGNED) AS found FROM v_production_orders o WHERE " & MatchesSearch &
+        Dim counts = _database.QueryAsync("SELECT o.status_code, CAST(COUNT(*) AS SIGNED) AS found
+               FROM v_production_orders o JOIN v_production_types t ON t.production_id = o.production_id WHERE " & Matches &
             " GROUP BY o.status_code", addParameters, Function(row) Tuple.Create(row.Text("status_code"), row.Number("found")))
         Await Task.WhenAll(rows, counts).ConfigureAwait(False)
         Return New ProductionList With {.Rows = rows.Result, .Counts = counts.Result.ToDictionary(Function(c) c.Item1, Function(c) c.Item2)}
@@ -78,6 +86,21 @@ Public Class ProductionRepository
         Dim id = Await _database.CallAsync("sp_create_production",
             Sub(p)
                 p.AddWithValue("p_product_id", productId)
+                p.AddWithValue("p_planned_qty", quantity)
+                p.AddWithValue("p_scheduled_date", scheduled.Date)
+                p.AddWithValue("p_remarks", remarks)
+                p.AddWithValue("p_user_id", userId)
+                p.Add(New MySqlParameter("p_production_id", MySqlDbType.UInt32) With {.Direction = ParameterDirection.Output})
+            End Sub).ConfigureAwait(False)
+        Return Convert.ToInt32(id, Globalization.CultureInfo.InvariantCulture)
+    End Function
+
+    ''' <summary>The same for a customer order. It confirms the order too.</summary>
+    Public Async Function CreateForOrderAsync(orderId As Integer, quantity As Decimal, scheduled As Date,
+                                              remarks As String, userId As Integer) As Task(Of Integer)
+        Dim id = Await _database.CallAsync("sp_create_order_production",
+            Sub(p)
+                p.AddWithValue("p_order_id", orderId)
                 p.AddWithValue("p_planned_qty", quantity)
                 p.AddWithValue("p_scheduled_date", scheduled.Date)
                 p.AddWithValue("p_remarks", remarks)
@@ -164,6 +187,8 @@ Public Class ProductionRepository
             .StartedAt = row.Moment("started_at"), .StartedBy = row.Text("started_by"),
             .CompletedAt = row.Moment("completed_at"), .CompletedBy = row.Text("completed_by"),
             .CancelledAt = row.Moment("cancelled_at"), .CancelledBy = row.Text("cancelled_by"),
-            .CancelReason = row.Text("cancel_reason")}
+            .CancelReason = row.Text("cancel_reason"),
+            .OrderId = row.NumberOrNothing("order_id").GetValueOrDefault(), .OrderNo = row.Text("order_no"),
+            .CustomerName = row.Text("customer_name"), .DueDate = row.Moment("due_date"), .TypeName = row.Text("type_name")}
     End Function
 End Class

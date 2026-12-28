@@ -14,13 +14,18 @@ Public Class SideMenuItem
     Private _count As Integer
     Private _countMeaning As String = ""
     Private _isNarrow As Boolean
+    Private _isOpen As Boolean
 
-    Public Sub New(icon As String, text As String)
+    ''' <summary>The group this line belongs to, or Nothing.</summary>
+    Friend ReadOnly Property Group As SideMenuItem
+
+    Public Sub New(icon As String, text As String, Optional group As SideMenuItem = Nothing)
         SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
         _icon = icon
         Me.Text = text
         AccessibleName = text
-        Height = Theme.MenuItemHeight
+        Me.Group = group
+        Height = If(group Is Nothing, Theme.MenuItemHeight, Theme.MenuChildHeight)
         Margin = New Padding(0)
         Cursor = Cursors.Hand
     End Sub
@@ -32,6 +37,17 @@ Public Class SideMenuItem
         End Get
         Set(value As Boolean)
             _isCurrent = value
+            Invalidate()
+        End Set
+    End Property
+
+    ''' <summary>A group that shows its lines. Its number is then on the line it belongs to.</summary>
+    Friend Property IsOpen As Boolean
+        Get
+            Return _isOpen
+        End Get
+        Set(value As Boolean)
+            _isOpen = value
             Invalidate()
         End Set
     End Property
@@ -71,7 +87,7 @@ Public Class SideMenuItem
     Protected Overrides Sub OnPaint(pevent As PaintEventArgs)
         Dim g = pevent.Graphics
         g.Clear(If(_isCurrent, Theme.SideOn, If(_hover, Theme.Blend(Theme.Side, Theme.SideOn, 0.5), Theme.Side)))
-        Dim ink = If(_isCurrent OrElse _hover, Theme.SideOnText, Theme.SideText)
+        Dim ink = If(_isCurrent OrElse _hover OrElse _isOpen, Theme.SideOnText, Theme.SideText)
         If _isCurrent Then
             Using brush As New SolidBrush(Theme.Mark)
                 g.FillRectangle(brush, 0, 0, Theme.Px(4), Height)
@@ -80,7 +96,7 @@ Public Class SideMenuItem
 
         Dim iconWidth = Theme.Px(20)
         Dim iconLeft = If(_isNarrow, (Width - iconWidth) \ 2, Theme.Px(19))
-        TextRenderer.DrawText(g, _icon, Theme.MenuIconFont, New Rectangle(iconLeft, 0, iconWidth, Height), ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
+        If _isNarrow OrElse Group Is Nothing Then TextRenderer.DrawText(g, _icon, If(Group Is Nothing, Theme.MenuIconFont, Theme.IconFont), New Rectangle(iconLeft, 0, iconWidth, Height), ink, Draw.OneLine Or TextFormatFlags.HorizontalCenter)
         If _isNarrow Then DrawSmallCount(g) Else DrawWords(g, ink)
 
         If Focused AndAlso ShowFocusCues Then
@@ -91,14 +107,14 @@ Public Class SideMenuItem
     End Sub
 
     Private Sub DrawSmallCount(g As Graphics)
-        If _count = 0 Then Return
+        If _count = 0 OrElse _isOpen Then Return
         Dim words = If(_count > 9, "9+", _count.ToString(Globalization.CultureInfo.InvariantCulture))
         Draw.Pill(g, New Rectangle(Width \ 2 + Theme.Px(6), Theme.Px(3), Theme.Px(21), Theme.Px(16)), words, New StatusColorPair(Theme.Mark, Theme.Side))
     End Sub
 
     Private Sub DrawWords(g As Graphics, ink As Color)
         Dim right = Width - Theme.Px(16)
-        If _count > 0 Then
+        If _count > 0 AndAlso Not _isOpen Then
             Dim words = If(_count > 99, "99+", _count.ToString(Globalization.CultureInfo.InvariantCulture))
             Dim pillWidth = Math.Max(Theme.Px(24), Draw.Measure(words, Theme.SmallStrongFont).Width + Theme.Px(14))
             Dim pill As New Rectangle(right - pillWidth, (Height - Theme.Px(20)) \ 2, pillWidth, Theme.Px(20))
@@ -106,7 +122,7 @@ Public Class SideMenuItem
             right = pill.Left - Theme.Px(8)
         End If
         Dim textLeft = Theme.Px(50)
-        TextRenderer.DrawText(g, Text, If(_isCurrent, Theme.BodyStrongFont, Theme.BodyFont), New Rectangle(textLeft, 0, right - textLeft, Height), ink, Draw.OneLine)
+        TextRenderer.DrawText(g, Text, If(_isCurrent OrElse _isOpen, Theme.BodyStrongFont, Theme.BodyFont), New Rectangle(textLeft, 0, right - textLeft, Height), ink, Draw.OneLine)
     End Sub
 End Class
 
@@ -117,10 +133,11 @@ Public Class SideMenu
     Private ReadOnly _items As New List(Of SideMenuItem)
     Private ReadOnly _name As New CaptionLabel With {
         .Dock = DockStyle.Top, .Height = Theme.BarHeight, .Font = Theme.BrandFont, .ForeColor = Theme.SideOnText,
-        .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(18, 0, 0, 0), .UseMnemonic = False}
+        .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(18, 0, 0, 0), .UseMnemonic = False, .AutoEllipsis = True}
     Private ReadOnly _list As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(0, 8, 0, 0)}
     Private ReadOnly _tip As New ToolTip()
-    Private ReadOnly _shopName As String
+    Private _shopName As String
+    Private _isNarrow As Boolean
 
     Public Sub New(shopName As String)
         _shopName = shopName
@@ -132,8 +149,9 @@ Public Class SideMenu
         Controls.Add(_name)
     End Sub
 
-    Public Function AddItem(icon As String, text As String, onClick As Action) As SideMenuItem
-        Dim item As New SideMenuItem(icon, text) With {.Dock = DockStyle.Top, .TabIndex = _items.Count}
+    ''' <summary>With a group, the line shows only while a page of that group is open.</summary>
+    Public Function AddItem(icon As String, text As String, onClick As Action, Optional group As SideMenuItem = Nothing) As SideMenuItem
+        Dim item As New SideMenuItem(icon, text, group) With {.Dock = DockStyle.Top, .TabIndex = _items.Count, .Visible = group Is Nothing}
         AddHandler item.Click, Sub() onClick()
         _items.Add(item)
         _list.Controls.Add(item)
@@ -151,8 +169,9 @@ Public Class SideMenu
 
     ''' <summary>Icons only, to leave more room for the pages. The words show when the mouse is on an icon.</summary>
     Public Sub SetNarrow(isNarrow As Boolean)
+        _isNarrow = isNarrow
         Width = Theme.Px(If(isNarrow, Theme.SideNarrowWidth, Theme.SideWidth))
-        _name.Text = If(isNarrow, _shopName.Substring(0, 1), _shopName)
+        ShowName()
         _name.TextAlign = If(isNarrow, ContentAlignment.MiddleCenter, ContentAlignment.MiddleLeft)
         _name.Padding = New Padding(If(isNarrow, 0, Theme.Px(18)), 0, 0, 0)
         For Each item In _list.Controls.OfType(Of SideMenuItem)().Concat(Controls.OfType(Of SideMenuItem)())
@@ -161,15 +180,33 @@ Public Class SideMenu
         Next
     End Sub
 
+    ''' <summary>An administrator can change it in Settings.</summary>
+    Public Sub SetShopName(shopName As String)
+        _shopName = shopName
+        ShowName()
+    End Sub
+
+    Private Sub ShowName()
+        _name.Text = If(_isNarrow, _shopName.Substring(0, 1), _shopName)
+    End Sub
+
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing Then _tip.Dispose()
         MyBase.Dispose(disposing)
     End Sub
 
     Public Sub SetCurrent(current As SideMenuItem)
-        For Each item In _items
+        Dim open = If(current.Group, current)
+        _list.SuspendLayout()
+        For i = 0 To _items.Count - 1
+            Dim item = _items(i)
             item.IsCurrent = item Is current
+            item.IsOpen = item Is open AndAlso _items.Any(Function(child) child.Group Is open)
+            If item.Group IsNot Nothing Then item.Visible = item.Group Is open
+            ' Docked lines are placed from the last to the first. Hiding one can change that order, so it is set again.
+            _list.Controls.SetChildIndex(item, _items.Count - 1 - i)
         Next
+        _list.ResumeLayout(True)
     End Sub
 End Class
 

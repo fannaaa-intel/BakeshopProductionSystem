@@ -4,7 +4,8 @@
 # It deletes and rebuilds bakeshop_test only. It never touches bakeshop_db.
 # Results: printed here, and kept in bakeshop_test.check_results.
 # ============================================================
-param([string]$MySql = 'C:\xampp\mysql\bin\mysql.exe')
+#   ... -Folder 2026-12-28    tests the schema and seed of a dated folder instead of the scripts here
+param([string]$MySql = 'C:\xampp\mysql\bin\mysql.exe', [string]$Folder = '')
 $ErrorActionPreference = 'Stop'
 $testDb = 'bakeshop_test'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('bakeshop_tests_' + $PID)
@@ -71,7 +72,9 @@ try {
 
     Write-Host 'Rebuilding bakeshop_test ...'
     $null = Invoke-Sql 'DROP DATABASE IF EXISTS bakeshop_test;' ''
-    foreach ($file in '01_schema', '02_routines', '03_seed', '04_app_user') {
+    $files = '01_schema', '02_routines', '03_seed', '04_app_user', '06_client_revision', '07_client_revision_seed'
+    if ($Folder) { $files = "$Folder\1_schema", "$Folder\2_seed", '04_app_user' }
+    foreach ($file in $files) {
         $sql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "$file.sql")).Replace('bakeshop_db', $testDb)
         try { $null = Invoke-Sql $sql '' } catch { throw "$file.sql failed: $_" }
     }
@@ -104,6 +107,35 @@ SELECT CONCAT(@a, ' ', @b);
     $started = Invoke-Sql "SELECT COUNT(*) FROM production_orders WHERE production_id IN ($($ids -join ',')) AND status_id = 2;"
     Add-Result 'Two productions start, material for one: both were waiting at once' $race.BothWaited
     Add-Result 'Two productions start, material for one: one works, one is refused' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and $started -eq '1')
+    if ($race.Refused -ne 1) { Write-Host $race.Errors }
+
+    # --- 3. Two people give out the same order ---
+    $id = Invoke-Sql @"
+CALL sp_receive_stock(911, 'ADJUST_IN', 100, NULL, NULL, 1, @lot);
+CALL sp_create_order('Two connections', '', 911, 10, CURDATE(), NULL, 1, @id); CALL sp_confirm_order(@id, 1); SELECT @id;
+"@
+    $before = [decimal](Invoke-Sql 'SELECT qty_on_hand FROM v_item_stock WHERE item_id = 911;')
+    $race = Invoke-Race "SELECT status_id FROM customer_orders WHERE order_id = $id FOR UPDATE;" `
+        "CALL sp_complete_order($id, 1);" "CALL sp_complete_order($id, 2);"
+    $after = [decimal](Invoke-Sql 'SELECT qty_on_hand FROM v_item_stock WHERE item_id = 911;')
+    Add-Result 'Two connections complete the same order: both were waiting at once' $race.BothWaited
+    Add-Result 'Two connections complete the same order: one works, one is refused, stock out once' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and ($before - $after) -eq 10)
+    if ($race.Refused -ne 1) { Write-Host $race.Errors }
+
+    # --- 4. Two different orders, with enough products for only one ---
+    $ids = (Invoke-Sql @"
+UPDATE items SET unit_price = 1 WHERE item_id = 915;
+CALL sp_receive_stock(915, 'ADJUST_IN', 10, NULL, NULL, 1, @lot);
+SET @q = (SELECT qty_available FROM v_item_stock WHERE item_id = 915);
+CALL sp_create_order('Two connections', '', 915, @q, CURDATE(), NULL, 1, @a); CALL sp_confirm_order(@a, 1);
+CALL sp_create_order('Two connections', '', 915, @q, CURDATE(), NULL, 1, @b); CALL sp_confirm_order(@b, 1);
+SELECT CONCAT(@a, ' ', @b);
+"@).Split(' ')
+    $race = Invoke-Race 'SELECT lot_id FROM stock_lots WHERE item_id = 915 FOR UPDATE;' `
+        "CALL sp_complete_order($($ids[0]), 1);" "CALL sp_complete_order($($ids[1]), 2);"
+    $done = Invoke-Sql "SELECT COUNT(*) FROM customer_orders WHERE order_id IN ($($ids -join ',')) AND status_id = 3;"
+    Add-Result 'Two orders, products for one: both were waiting at once' $race.BothWaited
+    Add-Result 'Two orders, products for one: one works, one is refused' ($race.Succeeded -eq 1 -and $race.Refused -eq 1 -and $done -eq '1')
     if ($race.Refused -ne 1) { Write-Host $race.Errors }
 
     Add-Result 'After all tests, stock still matches the movement history' ((Invoke-Sql 'SELECT COUNT(*) FROM v_stock_mismatch;') -eq '0')

@@ -23,6 +23,7 @@ Public NotInheritable Class Theme
     Public Shared ReadOnly Property Back As Color = Hex("#F3F4FA")
     Public Shared ReadOnly Property Surface As Color = Hex("#FFFFFF")
     Public Shared ReadOnly Property Line As Color = Hex("#D6D9E8")
+    Public Shared ReadOnly Property ScrollThumb As Color = Hex("#BFC4DA")
     Public Shared ReadOnly Property InputLine As Color = Hex("#9AA3AC")
     Public Shared ReadOnly Property Head As Color = Hex("#E9EBF6")
     Public Shared ReadOnly Property Selected As Color = Hex("#DFE3F7")
@@ -80,13 +81,15 @@ Public NotInheritable Class Theme
     Public Const WideWindow As Integer = 1200
     Public Const BarHeight As Integer = 56
     Public Const MenuItemHeight As Integer = 44
+    ''' <summary>The lines inside a menu group.</summary>
+    Public Const MenuChildHeight As Integer = 36
     Public Const ControlHeight As Integer = 36
     Public Const RowHeight As Integer = 41
     Public Const HeaderHeight As Integer = 36
     Public Const PagePadding As Integer = 24
     Public Const Gap As Integer = 16
-    Public Const PanelRadius As Integer = 8
-    Public Const ButtonRadius As Integer = 6
+    Public Const PanelRadius As Integer = 10
+    Public Const ButtonRadius As Integer = 8
 
     ''' <summary>Display scaling of this computer: 1 at 100%, 1.25 at 125%.</summary>
     Public Shared ReadOnly Property ScaleFactor As Single = ReadScale()
@@ -109,7 +112,7 @@ Public NotInheritable Class Theme
     Public Shared Function StatusColors(code As String) As StatusColorPair
         Select Case code
             Case "PLANNED" : Return New StatusColorPair(PlannedBack, PlannedText)
-            Case "IN_PROGRESS" : Return New StatusColorPair(InProgressBack, InProgressText)
+            Case "IN_PROGRESS", "CONFIRMED" : Return New StatusColorPair(InProgressBack, InProgressText)
             Case "COMPLETED" : Return New StatusColorPair(CompletedBack, CompletedText)
             Case "CANCELLED", "EXPIRED", "LOW" : Return New StatusColorPair(CancelledBack, CancelledText)
             Case "EXPIRING_SOON" : Return New StatusColorPair(ExpiringBack, ExpiringText)

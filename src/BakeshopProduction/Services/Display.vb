@@ -12,6 +12,11 @@ Public NotInheritable Class Display
         Return value.ToString("N" & decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)
     End Function
 
+    ''' <summary>₱1,250.00</summary>
+    Public Shared Function Money(value As Decimal) As String
+        Return "₱" & value.ToString("N2", CultureInfo.InvariantCulture)
+    End Function
+
     ''' <summary>Reads a number the user typed. Nothing if it is not a number.</summary>
     Public Shared Function ReadNumber(text As String) As Decimal?
         Dim value As Decimal

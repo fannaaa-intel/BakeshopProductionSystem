@@ -1,4 +1,5 @@
 Imports System.Collections.Generic
+Imports System.Data
 Imports System.Linq
 Imports System.Threading.Tasks
 Imports MySqlConnector
@@ -59,6 +60,20 @@ Public Class StockRepository
                 .OnHand = row.Quantity("qty_on_hand"), .ReceivedDate = row.Moment("received_date").Value, .ExpiryDate = row.Moment("expiry_date"),
                 .DaysLeft = row.NumberOrNothing("days_left"), .StateCode = row.Text("state_code"), .ItemOnHand = row.Quantity("item_on_hand"),
                 .ItemSetAside = row.Quantity("qty_committed"), .ItemAvailable = row.Quantity("qty_available"), .IsLow = row.Number("is_low") = 1})
+    End Function
+
+    ''' <summary>Adds a new lot. Without an expiry date, a material does not expire.</summary>
+    Public Function ReceiveAsync(itemId As Integer, quantity As Decimal, expiry As Date?, remarks As String, userId As Integer) As Task
+        Return _database.CallAsync("sp_receive_stock",
+            Sub(p)
+                p.AddWithValue("p_item_id", itemId)
+                p.AddWithValue("p_type_code", "PURCHASE_IN")
+                p.AddWithValue("p_quantity", quantity)
+                p.AddDay("p_expiry_date", expiry)
+                p.AddWithValue("p_remarks", remarks)
+                p.AddWithValue("p_user_id", userId)
+                p.Add(New MySqlParameter("p_lot_id", MySqlDbType.UInt32) With {.Direction = ParameterDirection.Output})
+            End Sub)
     End Function
 
     Public Function WriteOffAsync(lotId As Integer, quantity As Decimal, reason As String, userId As Integer) As Task
