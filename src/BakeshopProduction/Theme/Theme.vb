@@ -1,4 +1,5 @@
 Imports System.Drawing
+Imports System.Windows.Forms
 
 ''' <summary>The Blueberry theme. The only place in the app that holds a colour, font or size (DESIGN.md sections 2 and 3).</summary>
 Public NotInheritable Class Theme
@@ -100,10 +101,17 @@ Public NotInheritable Class Theme
     ''' <summary>Display scaling of this computer: 1 at 100%, 1.25 at 125%.</summary>
     Public Shared ReadOnly Property ScaleFactor As Single = ReadScale()
 
-    ''' <summary>Turns a size from DESIGN.md into real pixels. Use it when drawing. Forms scale their own controls.</summary>
+    ''' <summary>Turns a size from DESIGN.md into real pixels. Use it when drawing. ScaleOnce does it for the controls of a window or page.</summary>
     Public Shared Function Px(size As Integer) As Integer
         Return CInt(Math.Round(size * ScaleFactor))
     End Function
+
+    ''' <summary>Makes a window or page with all its controls as large as the display setting asks for.
+    ''' Call it once, after the last control is added. AutoScaleMode cannot do this here: it would scale in the
+    ''' constructor of the base class, when the window is still empty, and everything added later would stay small.</summary>
+    Public Shared Sub ScaleOnce(whole As Control)
+        If ScaleFactor <> 1.0F Then whole.Scale(New SizeF(ScaleFactor, ScaleFactor))
+    End Sub
 
     ''' <summary>A colour between two theme colours. 0 gives the first, 1 gives the second.</summary>
     Public Shared Function Blend(first As Color, second As Color, amount As Double) As Color

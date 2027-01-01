@@ -56,7 +56,7 @@ Public Class BomPage
         Dim words As New Panel With {.Dock = DockStyle.Fill, .Padding = New Padding(16, 2, 0, 0)}
         words.Controls.Add(_recipe)
         words.Controls.Add(_name)
-        Dim buttonHolder As New Panel With {.Dock = DockStyle.Right, .Width = 160, .Padding = New Padding(0, 14, 0, 14)}
+        Dim buttonHolder As New Panel With {.Dock = DockStyle.Right, .Width = 172, .Padding = New Padding(0, 14, 0, 14)}
         buttonHolder.Controls.Add(_newButton)
         head.Controls.Add(words)
         head.Controls.Add(buttonHolder)

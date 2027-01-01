@@ -62,6 +62,8 @@ Public Class MainForm
         Controls.Add(New Panel With {.Dock = DockStyle.Top, .Height = 1, .BackColor = Theme.Line})
         Controls.Add(_bar)
         Controls.Add(_menu)
+        ' Before the first page: each page is scaled by itself when it is added
+        ScaleToDisplay()
 
         AddPage(PageName.Dashboard, _dashboardPage)
         ShowPage(New PageRequest With {.Page = PageName.Dashboard})
@@ -183,6 +185,7 @@ Public Class MainForm
 
     Private Sub AddPage(name As PageName, page As AppPage)
         page.Visible = False
+        Theme.ScaleOnce(page)
         _pages.Add(name, page)
         AddHandler page.OpenRequested, AddressOf ShowPage
         AddHandler page.DataChanged, AddressOf OnRefreshWanted

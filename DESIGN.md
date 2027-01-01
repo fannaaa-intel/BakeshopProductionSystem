@@ -271,7 +271,7 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes. Enter goes to the next box and saves after the last one, Ctrl+S saves at once. Where many are typed after each other there is a second button, Save and add another (Ctrl+Enter) |
 | Scroll bars | `Draw.ScrollThumb` draws all of them. `AppGrid` for tables, `SlimListScroll` for product lists and drop-downs, `dashboard.css` for the dashboard |
 | Resizing | `Dock` and `TableLayoutPanel`, not fixed positions |
-| Display scaling | `AutoScaleMode = Dpi`; check at 100% and 125%. Set heights in code with `Theme.Px` |
+| Display scaling | `Theme.ScaleOnce` makes each window and page larger once, after its last control is added. Not `AutoScaleMode`: it runs too early here. Check at 100%, 125% and 150%. Set heights in code with `Theme.Px` |
 | Small screens | Give up the least useful part instead of cutting text: `AppGrid.HideWhenNarrow` leaves out a column, the details panel leaves out the tray, a small window makes its table shorter |
 | Keyboard | Tab order follows reading order; every input has a label |
 

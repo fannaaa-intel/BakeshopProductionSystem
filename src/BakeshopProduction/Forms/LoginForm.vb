@@ -36,6 +36,7 @@ Public Class LoginForm
         Controls.Add(_view)
         Controls.Add(_windowButtons)
         _windowButtons.BringToFront()
+        ScaleToDisplay()
         AddHandler _view.Paint, AddressOf PaintPanel
         AddHandler _view.MessageReceived, AddressOf OnPageMessage
     End Sub

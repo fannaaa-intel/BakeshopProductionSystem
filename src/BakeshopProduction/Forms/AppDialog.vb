@@ -10,8 +10,7 @@ Public Class AppDialog
         .TextAlign = ContentAlignment.MiddleLeft, .UseMnemonic = False}
 
     Public Sub New()
-        AutoScaleDimensions = New SizeF(96, 96)
-        AutoScaleMode = AutoScaleMode.Dpi
+        AutoScaleMode = AutoScaleMode.None
         Font = Theme.BodyFont
         BackColor = Theme.Surface
         FormBorderStyle = FormBorderStyle.None
@@ -41,6 +40,12 @@ Public Class AppDialog
             Return ShowDialog(shade)
         End Using
     End Function
+
+    ' All controls are in the window now. Windows Forms puts it in the middle after this, with its new size.
+    Protected Overrides Sub OnLoad(e As EventArgs)
+        Theme.ScaleOnce(Me)
+        MyBase.OnLoad(e)
+    End Sub
 
     Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
         If e.KeyCode = Keys.Escape AndAlso Not HasOpenList(Me) Then Close()

@@ -50,8 +50,8 @@ Public Class AppPage
     Public Event DataChanged()
 
     Public Sub New()
-        AutoScaleDimensions = New SizeF(96, 96)
-        AutoScaleMode = AutoScaleMode.Dpi
+        ' The main window calls Theme.ScaleOnce when the page is complete
+        AutoScaleMode = AutoScaleMode.None
         Font = Theme.BodyFont
         BackColor = Theme.Back
         Dock = DockStyle.Fill

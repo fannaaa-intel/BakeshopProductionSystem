@@ -19,8 +19,7 @@ Public Class AppForm
     Private _ignoreBounds As Boolean
 
     Public Sub New()
-        AutoScaleDimensions = New SizeF(96, 96)
-        AutoScaleMode = AutoScaleMode.Dpi
+        AutoScaleMode = AutoScaleMode.None
         Font = Theme.BodyFont
         BackColor = Theme.Back
         MinimumSize = New Size(1000, 640)
@@ -30,6 +29,15 @@ Public Class AppForm
         Using file = GetType(AppForm).Assembly.GetManifestResourceStream("app.ico")
             Icon = New Icon(file)
         End Using
+    End Sub
+
+    ''' <summary>Call it once, after the last control is added.</summary>
+    Protected Sub ScaleToDisplay()
+        Theme.ScaleOnce(Me)
+        ' On a small screen with a large display setting, the window must still fit
+        Dim room = Screen.PrimaryScreen.WorkingArea.Size
+        MinimumSize = New Size(Math.Min(MinimumSize.Width, room.Width), Math.Min(MinimumSize.Height, room.Height))
+        Size = New Size(Math.Min(Width, room.Width), Math.Min(Height, room.Height))
     End Sub
 
     ''' <summary>Free places in the top bar, in window coordinates. The window can be dragged there.</summary>

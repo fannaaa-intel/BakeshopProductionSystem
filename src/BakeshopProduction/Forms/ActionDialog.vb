@@ -203,8 +203,9 @@ Public MustInherit Class ActionDialog
     ' The message comes last, below what the window itself added
     Protected Overrides Sub OnLoad(e As EventArgs)
         AddRow(_problem, 12)
-        If _footerNote.Text = "" AndAlso ClientSize.Width >= Theme.Px(600) AndAlso BoxesIn(Body).Count() > 1 Then SetFooterNote("Enter: next box" & Environment.NewLine & "Ctrl+S: save")
         MyBase.OnLoad(e)
+        ' The window has its real size only now
+        If _footerNote.Text = "" AndAlso ClientSize.Width >= Theme.Px(600) AndAlso BoxesIn(Body).Count() > 1 Then SetFooterNote("Enter: next box" & Environment.NewLine & "Ctrl+S: save")
     End Sub
 
     Protected Overrides Sub OnShown(e As EventArgs)
