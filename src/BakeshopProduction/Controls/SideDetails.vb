@@ -23,7 +23,8 @@ End Class
 Public Class SideDetails
     Inherits AppPanel
 
-    Private ReadOnly _stack As New StackPanel With {.Dock = DockStyle.Fill}
+    Private ReadOnly _stack As New StackPanel()
+    Private ReadOnly _scroll As New ScrollHolder(_stack)
     Private ReadOnly _photo As New PhotoBox With {.Dock = DockStyle.Left, .Width = 64}
     Private ReadOnly _title As New Label With {.Dock = DockStyle.Top, .Height = 28, .Font = Theme.PanelTitleFont, .UseMnemonic = False, .AutoEllipsis = True, .TextAlign = ContentAlignment.BottomLeft}
     Private ReadOnly _under As New Label With {.Dock = DockStyle.Top, .Height = 22, .Font = Theme.SmallFont, .ForeColor = Theme.Muted, .UseMnemonic = False, .AutoEllipsis = True}
@@ -55,8 +56,6 @@ Public Class SideDetails
         _stack.AddPart(_steps, 10)
         _stack.AddPart(_lines, 12)
         _stack.AddPart(_note, 0)
-        ' The last part gets the height that is left over, so that is an empty one
-        _stack.AddPart(New Panel With {.Height = 0}, 0)
 
         _buttons.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
         _buttons.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
@@ -66,7 +65,7 @@ Public Class SideDetails
             AddHandler button.Click, Sub() DirectCast(button.Tag, SideAction).Run.Invoke()
             _buttons.Controls.Add(button)
         Next
-        Controls.Add(_stack)
+        Controls.Add(_scroll)
         Controls.Add(_problem)
         Controls.Add(_gap)
         Controls.Add(_buttons)
@@ -82,6 +81,8 @@ Public Class SideDetails
 
     ''' <summary>Starts with the name. The other parts stay hidden until they are filled.</summary>
     Public Sub ShowHead(imageFile As String, title As String, under As String, status As StatusValue)
+        ' The same row is shown again every 30 seconds, and then it must not jump
+        If _title.Text <> title OrElse _under.Text <> under Then _scroll.GoToTop()
         _photo.SetPhoto(imageFile, title)
         _title.Text = title
         _under.Text = under

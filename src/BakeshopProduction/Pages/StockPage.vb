@@ -15,7 +15,8 @@ Public Class StockPage
     Private ReadOnly _grid As New AppGrid With {.Dock = DockStyle.Fill, .AccessibleName = "Lots"}
 
     Private ReadOnly _side As New AppPanel With {.Dock = DockStyle.Fill, .AccessibleName = "Details"}
-    Private ReadOnly _stack As New StackPanel With {.Dock = DockStyle.Fill}
+    Private ReadOnly _stack As New StackPanel()
+    Private ReadOnly _scroll As New ScrollHolder(_stack)
     Private ReadOnly _photo As New PhotoBox With {.Dock = DockStyle.Left, .Width = 64}
     Private ReadOnly _name As New Label With {.Dock = DockStyle.Top, .Height = 28, .Font = Theme.PanelTitleFont, .UseMnemonic = False, .AutoEllipsis = True, .TextAlign = ContentAlignment.BottomLeft}
     Private ReadOnly _lotNo As New Label With {.Dock = DockStyle.Top, .Height = 22, .Font = Theme.SmallFont, .ForeColor = Theme.Muted}
@@ -69,7 +70,7 @@ Public Class StockPage
         _stack.AddPart(_itemTitle, 4)
         _stack.AddPart(_itemFacts, 16)
         _stack.AddPart(_low, 0)
-        _side.Controls.Add(_stack)
+        _side.Controls.Add(_scroll)
         _side.Controls.Add(_writeOff)
         Dim holder As New Panel With {.Dock = DockStyle.Right, .Width = 336, .Padding = New Padding(16, 0, 0, 0)}
         holder.Controls.Add(_side)
@@ -175,6 +176,7 @@ Public Class StockPage
         _low.SetNote(NoteKind.Warning, If(lot IsNot Nothing AndAlso lot.IsLow, $"**{lot.ItemName} is low.** Order more soon.", ""))
         _writeOff.Visible = lot IsNot Nothing AndAlso _canEdit
         If lot Is Nothing Then Return
+        If _lotNo.Text <> lot.LotNo Then _scroll.GoToTop()
         _photo.SetPhoto(lot.ImageFile, lot.ItemName)
         _name.Text = lot.ItemName
         _lotNo.Text = lot.LotNo

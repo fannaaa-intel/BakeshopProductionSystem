@@ -269,7 +269,7 @@ From top to bottom: greeting, date and New production; the four figures in one s
 | Status and progress | Draw in the grid's `CellPainting` event |
 | List pages | `ListPage`: filters, search, table and `SideDetails` with up to four buttons. Orders, Stock management, Ingredients, Products and Users use it |
 | Small windows | `AppDialog` (title, close button, shadow) and `ActionDialog` (Go back and one action). Esc closes. Enter goes to the next box and saves after the last one, Ctrl+S saves at once. Where many are typed after each other there is a second button, Save and add another (Ctrl+Enter) |
-| Scroll bars | `Draw.ScrollThumb` draws all of them. `AppGrid` for tables, `SlimListScroll` for product lists and drop-downs, `dashboard.css` for the dashboard |
+| Scroll bars | `Draw.ScrollThumb` draws all of them. `AppGrid` for tables, `SlimListScroll` for product lists and drop-downs, `ScrollHolder` for the details panel, `dashboard.css` for the dashboard |
 | Resizing | `Dock` and `TableLayoutPanel`, not fixed positions |
 | Display scaling | `Theme.ScaleOnce` makes each window and page larger once, after its last control is added. Not `AutoScaleMode`: it runs too early here. Check at 100%, 125% and 150%. Set heights in code with `Theme.Px` |
 | Small screens | Give up the least useful part instead of cutting text: `AppGrid.HideWhenNarrow` leaves out a column, the details panel leaves out the tray, a small window makes its table shorter |

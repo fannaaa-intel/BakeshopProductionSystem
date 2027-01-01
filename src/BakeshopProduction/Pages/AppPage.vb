@@ -94,7 +94,7 @@ Public Class AppPage
                 For Each part As Control In bar.Controls
                     If part IsNot search Then others += part.Width
                 Next
-                Dim wanted = Math.Max(Theme.Px(110), Math.Min(Theme.Px(full), bar.ClientSize.Width - others - Theme.Px(12)))
+                Dim wanted = Math.Max(Theme.Px(92), Math.Min(Theme.Px(full), bar.ClientSize.Width - others - Theme.Px(12)))
                 If search.Width <> wanted Then search.Width = wanted
             End Sub
     End Sub

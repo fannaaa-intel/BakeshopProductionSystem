@@ -11,6 +11,9 @@ Public Class StockMovementsPage
     Private ReadOnly _days As New FilterChips With {.Dock = DockStyle.Right, .AccessibleName = "Days"}
     Private ReadOnly _search As New AppTextBox With {.Dock = DockStyle.Right, .Width = 230, .Icon = Icons.Search, .Hint = "Item, lot or production", .AccessibleName = "Search item, lot or production", .MaxLength = 60}
     Private ReadOnly _grid As New AppGrid With {.Dock = DockStyle.Fill, .AccessibleName = "Stock movements"}
+    Private ReadOnly _top As New Panel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(0, 0, 0, 16)}
+    Private ReadOnly _second As New Panel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(0, 0, 0, 16), .Visible = False}
+    Private ReadOnly _gap As New Panel With {.Dock = DockStyle.Right, .Width = 8}
     Private ReadOnly _count As New Label With {.Dock = DockStyle.Bottom, .Height = 28, .TextAlign = ContentAlignment.BottomLeft, .Font = Theme.SmallFont, .ForeColor = Theme.Muted}
     Private ReadOnly _typing As New Timer With {.Interval = 250}
     Private _isResetting As Boolean
@@ -32,11 +35,10 @@ Public Class StockMovementsPage
         _days.AddChip("", "Any day")
         _days.AddChip("7", "7 days")
         _days.AddChip("1", "Today")
-        Dim top As New Panel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(0, 0, 0, 16)}
-        top.Controls.Add(_filters)
-        top.Controls.Add(_days)
-        top.Controls.Add(New Panel With {.Dock = DockStyle.Right, .Width = 8})
-        top.Controls.Add(_search)
+        _top.Controls.Add(_filters)
+        _top.Controls.Add(_days)
+        _top.Controls.Add(_gap)
+        _top.Controls.Add(_search)
 
         _grid.AddTextColumn(NameOf(StockMovement.MovedAtText), "Date and time", 15.5F)
         _grid.AddDrawnColumn(NameOf(StockMovement.Item), "Item", 16.5F)
@@ -51,7 +53,8 @@ Public Class StockMovementsPage
         _grid.CanSort = False
         Controls.Add(_grid)
         Controls.Add(_count)
-        Controls.Add(top)
+        Controls.Add(_second)
+        Controls.Add(_top)
         ResumeLayout(True)
 
         _grid.Loading = True
@@ -93,7 +96,17 @@ Public Class StockMovementsPage
     End Sub
 
     Private Sub FitSearch()
-        If _search IsNot Nothing Then _search.Width = Theme.Px(If(Width < Theme.Px(1060), 150, 230))
+        If _search Is Nothing Then Return
+        ' In a small window the days and the search get their own row, so they never lie over the filters
+        Dim isSmall = Width < Theme.Px(1005)
+        Dim row = If(isSmall, _second, _top)
+        If _search.Parent IsNot row Then
+            For Each part In New Control() {_days, _gap, _search}
+                row.Controls.Add(part)
+            Next
+            _second.Visible = isSmall
+        End If
+        _search.Width = Theme.Px(If(Not isSmall AndAlso Width < Theme.Px(1060), 150, 230))
     End Sub
 
     Public Overrides Function FocusSearch() As Boolean

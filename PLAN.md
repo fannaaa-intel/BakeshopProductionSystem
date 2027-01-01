@@ -236,6 +236,7 @@ One phase is one sprint. Paste its prompt from [PROMPTS.md](PROMPTS.md), check t
 - [x] Columns of Orders, Production list, and Stock and expiry have the right width again. A recipe does not light up when it opens. Test T57, version 1.4.4
 - [x] The Word manual in `docs/` shows the new look: 21 new pictures and the text about the automatic refresh. Test T58
 - [x] Windows and pages grow with the display setting, so filters and titles are not cut off at 125% and 150%. Test T59, version 1.4.5
+- [x] The panel at the right scrolls when it does not fit, so its last lines are not cut off. Test T60, version 1.4.6
 - [ ] Look at it once at a real 125% display setting
 
 **Demo:** sign in and wait 30 seconds on any page without touching anything: the arrows turn and the time changes. Then click a header in Orders.
@@ -343,6 +344,7 @@ T1 to T18: the results are from the night of 27 to 28 December 2026, version 1.0
 | T57 | Measure the columns on 10 pages, twice, in 3 window sizes | Each column gets the share that its page asks for, or its smallest width | Passed, 60 of 60. Before the change the three pages failed |
 | T58 | Open the manual in Word, look at all 23 pages | New pictures, numbers match the steps, page numbers are right | Passed. Pictures are made with sample data on the test server |
 | T59 | Look at 14 pages (all but the dashboard) and 3 small windows at 100%, 125% and 150% | Filters, buttons, boxes and titles are not cut off | Passed for these. Before, everything was cut off at 125% on the laptop of the client. The settings were imitated in a test program, in a window of at most 1386 x 788. In such a low window the last lines of the side panel (remarks, note) do not fit at 125% and 150%. The other small windows, the sign-in page and a real 125% setting were not tested |
+| T60 | Choose the rows (up to 14 a page) on the 7 pages with a panel at the right, at 100%, 125% and 150%. Scroll the panel with the wheel and the bar, refresh, choose another row. Check on all 14 pages that filters, dates and search do not lie over each other | Every line of the panel can be reached, a refresh keeps the place, another row starts at the top, nothing overlaps | Passed, 12 of 12 runs. The first runs found two overlaps at 150% in a small window that T59 had missed (Production list, Stock movements). They are repaired. The settings were imitated, in windows of 1366 x 728 and 1386 x 788 |
 
 ## 7. Decisions
 

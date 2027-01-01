@@ -17,7 +17,8 @@ Public Class ProductionDetails
     Private Const HistoryRows As Integer = 3
 
     Private ReadOnly _canEdit As Boolean
-    Private ReadOnly _stack As New StackPanel With {.Dock = DockStyle.Fill}
+    Private ReadOnly _stack As New StackPanel()
+    Private ReadOnly _scroll As New ScrollHolder(_stack)
     Private ReadOnly _head As New Panel With {.Height = 64}
     Private ReadOnly _photo As New PhotoBox With {.Dock = DockStyle.Left, .Width = 64}
     Private ReadOnly _product As New Label With {.Dock = DockStyle.Top, .Height = 28, .Font = Theme.PanelTitleFont, .UseMnemonic = False, .AutoEllipsis = True, .TextAlign = ContentAlignment.BottomLeft}
@@ -29,9 +30,8 @@ Public Class ProductionDetails
     Private ReadOnly _facts As New FactStrip With {.Height = 48}
     Private ReadOnly _steps As New StatusSteps()
     Private ReadOnly _customer As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Text, .UseMnemonic = False, .AutoEllipsis = True, .Height = 38}
-    Private ReadOnly _remarks As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Text, .UseMnemonic = False, .AutoEllipsis = True}
+    Private ReadOnly _remarks As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Text, .UseMnemonic = False}
     Private ReadOnly _history As New Label With {.Font = Theme.SmallFont, .ForeColor = Theme.Muted, .UseMnemonic = False}
-    Private ReadOnly _tip As New ToolTip()
     Private ReadOnly _problem As New NoteBox With {.Dock = DockStyle.Bottom, .Visible = False}
     Private ReadOnly _buttonGap As New Panel With {.Dock = DockStyle.Bottom, .Height = 12}
     Private ReadOnly _buttons As New TableLayoutPanel With {.Dock = DockStyle.Bottom, .Height = 36, .ColumnCount = 2, .RowCount = 1}
@@ -66,7 +66,7 @@ Public Class ProductionDetails
         _stack.AddPart(_steps, 10)
         _stack.AddPart(_history, 10)
         _stack.AddPart(_remarks, 0)
-        Controls.Add(_stack)
+        Controls.Add(_scroll)
         Controls.Add(_problem)
         Controls.Add(_buttonGap)
         Controls.Add(_buttons)
@@ -88,6 +88,7 @@ Public Class ProductionDetails
         Dim isOther = order Is Nothing OrElse _order Is Nothing OrElse order.ProductionId <> _order.ProductionId
         _order = order
         If isOther Then
+            _scroll.GoToTop()
             ShowProblem("")
             ShowHistory(New List(Of ProductionOutput))
         End If
@@ -111,9 +112,7 @@ Public Class ProductionDetails
         _steps.SetSteps(StepsOf(order))
         _remarks.Text = "Remarks: " & order.Remarks
         _remarks.Visible = order.Remarks <> ""
-        _tip.SetToolTip(_remarks, order.Remarks)
-        Dim lines = TextRenderer.MeasureText(_remarks.Text, _remarks.Font, New Size(ClientSize.Width - Padding.Horizontal, 0), TextFormatFlags.WordBreak).Height
-        _remarks.Height = Math.Min(lines, Theme.Px(36)) + Theme.Px(2)
+        _remarks.Height = TextRenderer.MeasureText(_remarks.Text, _remarks.Font, New Size(ClientSize.Width - Padding.Horizontal - Theme.Px(6), 0), TextFormatFlags.WordBreak).Height + Theme.Px(4)
     End Sub
 
     ''' <summary>The pieces recorded, newest first.</summary>
@@ -203,9 +202,4 @@ Public Class ProductionDetails
         If moment.HasValue Then item.Details.Add($"{Display.DateAndTime(moment.Value)}, {person}")
         Return item
     End Function
-
-    Protected Overrides Sub Dispose(disposing As Boolean)
-        If disposing Then _tip.Dispose()
-        MyBase.Dispose(disposing)
-    End Sub
 End Class
